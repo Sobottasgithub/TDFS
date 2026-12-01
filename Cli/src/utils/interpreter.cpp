@@ -47,6 +47,19 @@ namespace {
 
     return copyFromLocal;
   }
+
+  ttp2::Packet::tdfs::Mkdir interpretMkdir(tdfs::cli::tokenizer::GenericCommand genericCommand) {
+    ttp2::Packet::tdfs::Mkdir mkdir;
+
+    if (genericCommand.flags.size() > 0)
+      throw std::invalid_argument("Mkdir unsupported flag(s)");
+
+    if (genericCommand.values.size() > 1 || genericCommand.values.size() < 1)
+      throw std::invalid_argument("Mkdir supports only one value: dir");
+
+    mkdir.dirPath = genericCommand.values.at(0);
+    return mkdir;
+  }
 }
 
 namespace tdfs::cli::interpreter {
@@ -56,6 +69,8 @@ namespace tdfs::cli::interpreter {
       packet.payload = interpretLs(genericCommand);
     } else if (!genericCommand.command.compare("copyFromLocal")) {
       packet.payload = interpretCopyFromLocal(genericCommand);
+    } else if (!genericCommand.command.compare("mkdir")) {
+      packet.payload = interpretMkdir(genericCommand);
     } else {
       throw std::invalid_argument("Unknown command. Type 'h' for help.");
     }

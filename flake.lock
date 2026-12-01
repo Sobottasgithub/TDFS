@@ -142,11 +142,11 @@
         "tablog": "tablog_2"
       },
       "locked": {
-        "lastModified": 1795769636,
-        "narHash": "sha256-6ArRMbC6cKuy+aiVinEgRa6RHOtMMZZDL9kR/57sYN0=",
+        "lastModified": 1795982797,
+        "narHash": "sha256-5M7QSPDU48v2+e9fIKrIMAWnZ/jlYnScNqlTwtigGew=",
         "owner": "Sobottasgithub",
         "repo": "tabcrypt",
-        "rev": "9e8add353415fa6704904a7a48189c10e8562926",
+        "rev": "46a7d9f8dfe832696190bbb9ec8e50f3412cb7b9",
         "type": "github"
       },
       "original": {
@@ -234,11 +234,11 @@
         "tablog": "tablog_3"
       },
       "locked": {
-        "lastModified": 1795869203,
-        "narHash": "sha256-gAl3UWfy5gAwrVdT+6xyS6vNDHcP7WKLjrhXd7yHAR8=",
+        "lastModified": 1796029528,
+        "narHash": "sha256-pQ+OCJiqFjEuWbK6CP0R5ym8c86w+4ViM4DmG87Zq0Q=",
         "owner": "Sobottasgithub",
         "repo": "ttp2",
-        "rev": "e9cd95cdec6dd096963dcca4eb11ce48adcec173",
+        "rev": "0735f5a3198834b2dfecb5c3518dbc55433e4bb7",
         "type": "github"
       },
       "original": {

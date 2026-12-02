@@ -38,7 +38,11 @@ namespace tdfs::cli {
       } else if (!stringQuery.compare("c")) {
         connect();
       } else {
-        executeCommand(stringQuery);
+        if (this->apiClient.isConnected()) {
+          executeCommand(stringQuery);
+        } else {
+          std::cout << "\033[45;101m ERROR:\033[0m Connect to TDFS node first!" << std::endl;
+        }
       }
     }
   }

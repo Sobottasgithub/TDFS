@@ -91,6 +91,12 @@ namespace tdfs {
             ls.requestId = clientSocket;
             packet.payload = ls;
           }
+
+          if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
+            ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
+            mkdir.requestId = clientSocket;
+            packet.payload = mkdir;
+          }
           
           this->computeCore->pushApiRequest(packet);
         } else {

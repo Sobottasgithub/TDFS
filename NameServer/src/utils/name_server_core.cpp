@@ -1,6 +1,7 @@
 #include "name_server_core.h"
 
 #include <network_helpers.h>
+#include <packet_types.h>
 #include <peer_session_controller.h>
 #include <string>
 #include <tablog.h>
@@ -48,6 +49,9 @@ namespace tdfs {
         } else if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)) {
           addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
           fileDistributionManager.ls(addressedPacket);
+        } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
+          ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
+          fileDistributionManager.mkdir("/", mkdir.dirPath);
         }
       }
     }

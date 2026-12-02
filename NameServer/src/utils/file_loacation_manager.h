@@ -21,6 +21,7 @@ namespace tdfs {
                              const std::string storageNodeIpv4);
       std::vector<std::filesystem::path> getFileNames();
       std::vector<std::string> ls(std::filesystem::path path);
+      bool mkdir(const std::filesystem::path dirPath);
       
     private:
       std::shared_ptr<tablog::Tablog> logger;

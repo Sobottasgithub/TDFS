@@ -136,4 +136,32 @@ namespace tdfs {
 
     return newFileName;
   }
+
+  bool FileDistributionManager::mkdir(const std::filesystem::path currentPath, const std::filesystem::path createDirPath) {
+    // INFO: correct Filepath
+    std::filesystem::path realMkdirPath;
+    if (createDirPath.empty()) {
+      return false;
+    } else if (createDirPath == "/") {
+      realMkdirPath = createDirPath;
+    } else if (createDirPath == ".") {
+      std::filesystem::path relativePath = currentPath / createDirPath.lexically_normal();
+    } else {
+      realMkdirPath = currentPath / std::filesystem::path(createDirPath).lexically_normal().relative_path();
+    }
+
+    // INFO: Check if file
+    if (std::filesystem::is_regular_file(realMkdirPath)) {
+      return false;
+    }
+
+    // INFO: Escape last /
+    if (realMkdirPath.filename().empty() && realMkdirPath != realMkdirPath.root_path()) {
+      realMkdirPath = realMkdirPath.parent_path();
+    } else if (realMkdirPath == realMkdirPath.root_path() || realMkdirPath.empty()) {
+      return false;
+    }
+
+    return this->fileLocationManager.mkdir(realMkdirPath);
+  }
 }

@@ -20,6 +20,8 @@ namespace tdfs {
       bool addFile(std::shared_ptr<arrow::Table> inputFile, const std::filesystem::path fileName);
       bool ls(ttp2::PeerSessionController::AddressedPacket addressedPacket);
 
+      bool mkdir(const std::filesystem::path currentPath, const std::filesystem::path createDirPath);
+
     private:
       std::shared_ptr<tablog::Tablog> logger;
       FileLocationManager fileLocationManager;

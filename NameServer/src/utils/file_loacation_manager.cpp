@@ -226,4 +226,9 @@ namespace tdfs {
     }
     return fileNames;
   }
+
+  bool FileLocationManager::mkdir(const std::filesystem::path dirPath) {
+    logger->log(tablog::DEBUG, "Create filepath: " + dirPath.string());
+    return true;
+  }
 }

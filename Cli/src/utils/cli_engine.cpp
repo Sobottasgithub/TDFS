@@ -79,9 +79,9 @@ namespace tdfs::cli {
     } if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
       ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
       if (mkdir.status) {
-        std::cout << "Success" << std::endl;
+        std::cout << "\033[92m Success \033[0m" << std::endl;
       } else {
-        std::cout << "Failed" << std::endl;
+        std::cout << "\033[91m Failed \033[0m" << std::endl;
       }
     }
   }

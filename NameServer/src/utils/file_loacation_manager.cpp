@@ -4,6 +4,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <ostream>
 #include <stdexcept>
 
 #include <string>
@@ -212,14 +213,21 @@ namespace tdfs {
         if (!fileXmlName.compare("File")) {
           pugi::xml_attribute nameAttribute = file.attribute("name");
           if (nameAttribute) {
-            std::filesystem::path p(nameAttribute.as_string());
+            std::filesystem::path fileName(nameAttribute.as_string());
 
-            if (p.parent_path().empty() || p.parent_path() == "/") {
-              fileNames.emplace_back(p.filename());
+            if (fileName.parent_path().empty() || fileName.parent_path() == "/") {
+              fileNames.emplace_back(fileName.filename());
             } 
             else {
-              fileNames.emplace_back(p.parent_path());
+              fileNames.emplace_back(fileName.parent_path());
             }
+          }
+        } else if (!fileXmlName.compare("Dir")) {
+          pugi::xml_attribute nameAttribute = file.attribute("name");
+          if (nameAttribute) {
+            std::string dirName = nameAttribute.as_string();
+            std::string realDirName = dirName + "/";
+            fileNames.emplace_back(std::filesystem::path(realDirName));
           }
         }
       }
@@ -228,7 +236,44 @@ namespace tdfs {
   }
 
   bool FileLocationManager::mkdir(const std::filesystem::path dirPath) {
-    logger->log(tablog::DEBUG, "Create filepath: " + dirPath.string());
-    return true;
+
+    if (!this->xmlFile.empty()) {
+      pugi::xml_node currentNode = this->xmlFile.child("Files");
+
+      auto dirIterator = dirPath.begin();
+      for (++dirIterator; dirIterator != dirPath.end(); ++dirIterator) {
+        bool found = false;
+        for (pugi::xpath_node xmlDirPath : currentNode) {
+          pugi::xml_node xmlDirNode = xmlDirPath.node();
+          std::string xmlDirName = xmlDirNode.name();
+          if (!xmlDirName.compare("Dir")) {
+            pugi::xml_attribute nameAttribute = xmlDirNode.attribute("name");
+            if (nameAttribute) {
+              const std::string currentName = nameAttribute.as_string();
+              if (currentName == dirIterator->string()) {
+                currentNode = xmlDirNode;
+                found = true;
+
+                // INFO: Check if end is reached
+                if (std::next(dirIterator) == dirPath.end()) {
+                  return false; 
+                }
+              }  
+            }
+          }
+        }
+
+        if (!found) {
+          pugi::xml_node newDir = currentNode.append_child("Dir");
+          newDir.append_attribute("name") = dirIterator->string();
+          currentNode = newDir;
+        }
+      }
+
+      if (storeXmlFile()) {
+        return true;
+      }
+    }
+    return false;
   }
 }

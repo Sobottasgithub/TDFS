@@ -13,6 +13,7 @@
 #include <algorithm>
 
 #include <tablog_registry.h>
+#include <variant>
 
 namespace tdfs {
   ComputeCore::ComputeCore() {
@@ -108,7 +109,8 @@ namespace tdfs {
           }
         }
       }
-      
+
+      // INFO: Handle received Packets
       if (peerSessionController->hasPacket()) {
         ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
         ttp2::Packet::Packet packet = addressedPacket.packet;
@@ -118,6 +120,9 @@ namespace tdfs {
         } else if (std::holds_alternative<ttp2::Packet::tdfs::LsSolution>(packet.payload)) {
           ttp2::Packet::tdfs::LsSolution lsSolution = std::get<ttp2::Packet::tdfs::LsSolution>(packet.payload);
           pushSolutionToApiSocket(lsSolution.requestId, packet);
+        } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
+          ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
+          pushSolutionToApiSocket(mkdir.requestId, packet);
         }
         logger->log(tablog::DEBUG, "receivedPacket");
       }

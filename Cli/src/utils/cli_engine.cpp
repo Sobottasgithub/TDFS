@@ -7,6 +7,7 @@
 #include <readline/history.h>
 #include <string>
 #include <tdfs_packet_types.h>
+#include <variant>
 
 #include "tokenizer.h"
 #include "interpreter.h"
@@ -53,7 +54,8 @@ namespace tdfs::cli {
       ttp2::Packet::Packet packet = interpreter::interpret(genericCommand);
       this->apiClient.sendPacket(packet);
 
-      if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)) {
+      if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)
+          || std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
         while (!this->apiClient.hasResponse()) {}
         handleResponse(this->apiClient.popResonse());
       }
@@ -74,6 +76,13 @@ namespace tdfs::cli {
         }
       }
       std::cout << std::endl;
+    } if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
+      ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
+      if (mkdir.status) {
+        std::cout << "Success" << std::endl;
+      } else {
+        std::cout << "Failed" << std::endl;
+      }
     }
   }
 

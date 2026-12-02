@@ -1,5 +1,6 @@
 #include "api_server.h"
 
+#include <filesystem>
 #include <string>
 #include <tablog.h>
 #include <tdfs_packet_types.h>
@@ -81,6 +82,8 @@ namespace tdfs {
 
       this->computeCore->registerApiSocket(clientSocket);
 
+      std::filesystem::path currentPath = "/";
+
       while (serverSessionController->isConnected()) {
         if (serverSessionController->hasRequest()) {
           ttp2::Packet::Packet packet = serverSessionController->popRequest();
@@ -95,6 +98,7 @@ namespace tdfs {
           if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
             ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
             mkdir.requestId = clientSocket;
+            mkdir.currentDirPath = currentPath.string();
             packet.payload = mkdir;
           }
           

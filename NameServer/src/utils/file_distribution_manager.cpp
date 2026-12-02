@@ -144,14 +144,16 @@ namespace tdfs {
       return false;
     } else if (createDirPath == "/") {
       realMkdirPath = createDirPath;
-    } else if (createDirPath == ".") {
-      std::filesystem::path relativePath = currentPath / createDirPath.lexically_normal();
     } else {
+      if (createDirPath.lexically_normal() == ".") {
+        return false;
+      }
+
       realMkdirPath = currentPath / std::filesystem::path(createDirPath).lexically_normal().relative_path();
     }
 
     // INFO: Check if file
-    if (std::filesystem::is_regular_file(realMkdirPath)) {
+    if (std::filesystem::path(realMkdirPath).has_extension()) {
       return false;
     }
 

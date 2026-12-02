@@ -38,7 +38,7 @@ namespace tdfs {
     peerInitFuture.wait();
     FileDistributionManager fileDistributionManager(this->serverDiscovery, this->peerSessionController);
 
-    // TODO: Refactor later.
+    // TODO: Refactor later!!!!
     while (true) {
       if (this->peerSessionController->hasPacket()) {
         ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
@@ -51,7 +51,10 @@ namespace tdfs {
           fileDistributionManager.ls(addressedPacket);
         } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
           ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
-          fileDistributionManager.mkdir("/", mkdir.dirPath);
+          mkdir.status = fileDistributionManager.mkdir(mkdir.currentDirPath, mkdir.dirPath);
+          addressedPacket.packet.payload = mkdir;
+          addressedPacket.port = addressedPacket.port - 1;
+          this->peerSessionController->sendPacket(addressedPacket);
         }
       }
     }

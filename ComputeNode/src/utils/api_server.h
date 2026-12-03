@@ -23,11 +23,12 @@ namespace tdfs {
         std::shared_ptr<ttp2::ServerSessionController> serverSessionController;
         int clientSocket;
         std::shared_ptr<std::filesystem::path> currentDir;
+        std::mutex currentDirMutex;
       };
 
       void clientManager(int serverSocket, int clientSocket);
-      void returnSolutionSession(SharedSessionVariables sharedSessionVariables);
-      void sendRequestSession(SharedSessionVariables sharedSessionVariables);
+      void returnSolutionSession(std::shared_ptr<SharedSessionVariables> sharedSessionVariables);
+      void sendRequestSession(std::shared_ptr<SharedSessionVariables> sharedSessionVariables);
   };
 }
 

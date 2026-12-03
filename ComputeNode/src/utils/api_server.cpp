@@ -85,10 +85,10 @@ namespace tdfs {
       std::shared_ptr<std::filesystem::path> currentDir = std::make_shared<std::filesystem::path>(std::filesystem::path("/"));
 
       // INFO: The variables are not private because they are unique for every client.
-      SharedSessionVariables sharedSessionVariables;
-      sharedSessionVariables.serverSessionController = serverSessionController;
-      sharedSessionVariables.clientSocket = clientSocket;
-      sharedSessionVariables.currentDir = currentDir;
+      std::shared_ptr<SharedSessionVariables> sharedSessionVariables = std::make_shared<SharedSessionVariables>();
+      sharedSessionVariables->serverSessionController = serverSessionController;
+      sharedSessionVariables->clientSocket = clientSocket;
+      sharedSessionVariables->currentDir = currentDir;
       
       std::thread sendRequestSessionThread([this, sharedSessionVariables]() {
         sendRequestSession(sharedSessionVariables);
@@ -115,10 +115,10 @@ namespace tdfs {
       }    
   }
 
-  void ApiServer::sendRequestSession(SharedSessionVariables sharedSessionVariables) {
-    std::shared_ptr<ttp2::ServerSessionController> serverSessionController = sharedSessionVariables.serverSessionController;
-    int clientSocket = sharedSessionVariables.clientSocket;
-    std::shared_ptr<std::filesystem::path> currentDir = sharedSessionVariables.currentDir;
+  void ApiServer::sendRequestSession(std::shared_ptr<SharedSessionVariables> sharedSessionVariables) {
+    std::shared_ptr<ttp2::ServerSessionController> serverSessionController = sharedSessionVariables->serverSessionController;
+    int clientSocket = sharedSessionVariables->clientSocket;
+    std::shared_ptr<std::filesystem::path> currentDir = sharedSessionVariables->currentDir;
     
     while (serverSessionController->isConnected()) {
         if (serverSessionController->hasRequest()) {
@@ -132,10 +132,13 @@ namespace tdfs {
           }
 
           if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
-            ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
-            mkdir.requestId = clientSocket;
-            mkdir.currentDirPath = currentDir->string();
-            packet.payload = mkdir;
+            {
+              std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
+              ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
+              mkdir.requestId = clientSocket;
+              mkdir.currentDirPath = currentDir->string();
+              packet.payload = mkdir;
+            }
           }
       
           this->computeCore->pushApiRequest(packet);
@@ -145,10 +148,10 @@ namespace tdfs {
     }
   }
 
-  void ApiServer::returnSolutionSession(SharedSessionVariables sharedSessionVariables) {
-    std::shared_ptr<ttp2::ServerSessionController> serverSessionController = sharedSessionVariables.serverSessionController;
-    int clientSocket = sharedSessionVariables.clientSocket;
-    std::shared_ptr<std::filesystem::path> currentDir = sharedSessionVariables.currentDir;
+  void ApiServer::returnSolutionSession(std::shared_ptr<SharedSessionVariables> sharedSessionVariables) {
+    std::shared_ptr<ttp2::ServerSessionController> serverSessionController = sharedSessionVariables->serverSessionController;
+    int clientSocket = sharedSessionVariables->clientSocket;
+    std::shared_ptr<std::filesystem::path> currentDir = sharedSessionVariables->currentDir;
 
     while (serverSessionController->isConnected()) {
         if (this->computeCore->hasApiSocketSolution(clientSocket)) {

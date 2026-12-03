@@ -7,6 +7,7 @@
 #include <memory>
 #include <map>
 #include <packet_types.h>
+#include <peer_session_controller.h>
 
 #include <tablog.h>
 
@@ -15,8 +16,9 @@ namespace tdfs {
     public:
       ComputeCore();
       void computeCoreCycle();
+      void handleNameServerResponseSession();
+      void handleApiRequestSession();
       void pushApiRequest(ttp2::Packet::Packet packet);
-
 
       void registerApiSocket(const int socket);
       void pushSolutionToApiSocket(const int socket, ttp2::Packet::Packet packet);
@@ -29,6 +31,7 @@ namespace tdfs {
       std::shared_ptr<tablog::Tablog> logger;
       std::shared_ptr<FileManager> fileManager;
       std::shared_ptr<tud::ClientDiscovery> clientDiscovery;
+      std::shared_ptr<ttp2::PeerSessionController> peerSessionController;
 
       std::mutex apiRequestMutex;
       std::vector<ttp2::Packet::Packet> apiRequests = {};

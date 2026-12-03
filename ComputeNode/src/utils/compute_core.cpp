@@ -4,7 +4,6 @@
 
 #include <network_helpers.h>
 #include <packet_types.h>
-#include <peer_session_controller.h>
 #include <client_discovery.h>
 #include <string>
 #include <tablog.h>
@@ -78,39 +77,35 @@ namespace tdfs {
     const std::string interface = config.getUdpInterface();
     const int port = config.getUpdPort();
     const std::string ipV4 = ttp2::helpers::getLocalIpAddress(interface);
-    std::shared_ptr<ttp2::PeerSessionController> peerSessionController = std::make_shared<ttp2::PeerSessionController>(ipV4.c_str(), port);
+    this->peerSessionController = std::make_shared<ttp2::PeerSessionController>(ipV4.c_str(), port);
+    auto peerSessionController = this->peerSessionController;
     std::thread networkingSession([peerSessionController]() {
       peerSessionController->networkingSession();
     });
 
-    while (peerSessionController->isConnected()) {
-      // TODO: split apiRequests and handleNameServerRequest in their own thread
-      // TODO: apiRequests that are meant to get a response:
-      //       1. own struct with apiClient socket
-      //       2. store in vector (inProgress)
-      //       3. When receiving a NameServer response assign by same id
-      {
-        std::vector<std::string> discoveredNameServers = this->clientDiscovery->getDiscoveredAddresses();
-        const int nameServerPort = config.getNameServerPort();
-        if (discoveredNameServers.size() > 0) {
-          const std::string nameServerIp = discoveredNameServers.at(0);
-          {
-            std::lock_guard<std::mutex> lock(apiRequestMutex);
-            while (!apiRequests.empty()) {
-              ttp2::Packet::Packet currentPacket = apiRequests.at(0);
-              apiRequests.erase(apiRequests.begin());
+    std::thread handleApiRequestThread([this]() {
+      handleApiRequestSession();
+     });
 
-              ttp2::PeerSessionController::AddressedPacket addressedPacket;
-              addressedPacket.ip = nameServerIp;
-              addressedPacket.port = nameServerPort;
-              addressedPacket.packet = currentPacket;
-              peerSessionController->sendPacket(addressedPacket);
-            }
-          }
-        }
-      }
+    std::thread handleNameServerResponseThread([this]() {
+      handleNameServerResponseSession();
+    });
 
-      // INFO: Handle received Packets
+    if (handleNameServerResponseThread.joinable()) {
+      handleNameServerResponseThread.join();
+    }
+
+    if (handleApiRequestThread.joinable()) {
+      handleApiRequestThread.join();
+    }
+
+    if (networkingSession.joinable()) {
+      networkingSession.join();
+    }
+  }
+
+  void ComputeCore::handleNameServerResponseSession() {
+    while (this->peerSessionController->isConnected()) {
       if (peerSessionController->hasPacket()) {
         ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
         ttp2::Packet::Packet packet = addressedPacket.packet;
@@ -127,9 +122,31 @@ namespace tdfs {
         logger->log(tablog::DEBUG, "receivedPacket");
       }
     }
+  }
 
-    if (networkingSession.joinable()) {
-      networkingSession.join();
+  void ComputeCore::handleApiRequestSession() {
+    tdfs::Config& config = tdfs::Config::getInstance();
+    while (this->peerSessionController->isConnected()) {
+      {
+        std::vector<std::string> discoveredNameServers = this->clientDiscovery->getDiscoveredAddresses();
+        const int nameServerPort = config.getNameServerPort();
+        if (discoveredNameServers.size() > 0) {
+          const std::string nameServerIp = discoveredNameServers.at(0);
+          {
+            std::lock_guard<std::mutex> lock(apiRequestMutex);
+            while (!apiRequests.empty()) {
+              ttp2::Packet::Packet currentPacket = apiRequests.at(0);
+              apiRequests.erase(apiRequests.begin());
+
+              ttp2::PeerSessionController::AddressedPacket addressedPacket;
+              addressedPacket.ip = nameServerIp;
+              addressedPacket.port = nameServerPort;
+              addressedPacket.packet = currentPacket;
+              this->peerSessionController->sendPacket(addressedPacket);
+            }
+          }
+        }
+      }
     }
   }
 

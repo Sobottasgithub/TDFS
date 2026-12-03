@@ -16,8 +16,6 @@ namespace tdfs {
     public:
       ComputeCore();
       void computeCoreCycle();
-      void handleNameServerResponseSession();
-      void handleApiRequestSession();
       void pushApiRequest(ttp2::Packet::Packet packet);
 
       void registerApiSocket(const int socket);
@@ -41,6 +39,8 @@ namespace tdfs {
 
       void udpDiscoverySession();
       void peerControllerSession();
+      void handleNameServerResponseSession();
+      void handleApiRequestSession();
   };
 }
 

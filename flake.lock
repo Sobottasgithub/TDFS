@@ -234,11 +234,11 @@
         "tablog": "tablog_3"
       },
       "locked": {
-        "lastModified": 1796239429,
-        "narHash": "sha256-5M9NoOia1gZyBFmHpZdjHKAibTsoeMw33Jg/0T6cbKk=",
+        "lastModified": 1796326821,
+        "narHash": "sha256-XzbNlVRlsK7bHHAQrNz66ty46ak37qwA6/qJ9Le8mAU=",
         "owner": "Sobottasgithub",
         "repo": "ttp2",
-        "rev": "3770027c44141ece0a519040ae5b8da703826924",
+        "rev": "46beff9f2ef3177778b53a1523ac23a5eaca3ccc",
         "type": "github"
       },
       "original": {

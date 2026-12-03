@@ -19,8 +19,6 @@ namespace tdfs::cli {
     char* query;
     bool queryCycle = true;
     while(queryCycle) {
-      // TODO: get responses
-
       query = ::readline("\033[45;97m TDFS \033[0m> ");
       if (query == nullptr) {
         continue;
@@ -41,6 +39,10 @@ namespace tdfs::cli {
       } else {
         if (this->apiClient.isConnected()) {
           executeCommand(stringQuery);
+
+          if (!stringQuery.empty()) {
+            ::add_history(stringQuery.c_str());
+          }
         } else {
           std::cout << "\033[45;101m ERROR:\033[0m Connect to TDFS node first!" << std::endl;
         }

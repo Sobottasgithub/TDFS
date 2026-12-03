@@ -60,6 +60,19 @@ namespace {
     mkdir.dirPath = genericCommand.values.at(0);
     return mkdir;
   }
+
+  ttp2::Packet::tdfs::Cd interpretCd(tdfs::cli::tokenizer::GenericCommand genericCommand) {
+    ttp2::Packet::tdfs::Cd cd;
+
+    if (genericCommand.flags.size() > 0)
+      throw std::invalid_argument("Cd unsupported flag(s)");
+
+    if (genericCommand.values.size() > 1 || genericCommand.values.size() < 1)
+      throw std::invalid_argument("Cd supports only one value: dir");
+
+    cd.dirPath = genericCommand.values.at(0);
+    return cd;
+  }
 }
 
 namespace tdfs::cli::interpreter {
@@ -71,6 +84,8 @@ namespace tdfs::cli::interpreter {
       packet.payload = interpretCopyFromLocal(genericCommand);
     } else if (!genericCommand.command.compare("mkdir")) {
       packet.payload = interpretMkdir(genericCommand);
+    } else if (!genericCommand.command.compare("cd")) {
+      packet.payload = interpretCd(genericCommand);
     } else {
       throw std::invalid_argument("Unknown command. Type 'h' for help.");
     }

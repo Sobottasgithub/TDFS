@@ -140,7 +140,14 @@ namespace tdfs {
               packet.payload = mkdir;
             }
           }
-      
+
+          if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
+            {
+              std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
+              logger->log(tablog::DEBUG, "Cd received!");
+            }
+          }
+
           this->computeCore->pushApiRequest(packet);
         } else {
           std::this_thread::yield();

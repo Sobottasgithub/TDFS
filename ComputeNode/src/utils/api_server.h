@@ -19,9 +19,15 @@ namespace tdfs {
       std::shared_ptr<tablog::Tablog> logger;
       std::shared_ptr<tdfs::ComputeCore> computeCore;
 
+      struct SharedSessionVariables {
+        std::shared_ptr<ttp2::ServerSessionController> serverSessionController;
+        int clientSocket;
+        std::shared_ptr<std::filesystem::path> currentDir;
+      };
+
       void clientManager(int serverSocket, int clientSocket);
-      void returnSolutionSession(std::shared_ptr<ttp2::ServerSessionController> serverSessionController, int clientSocket, std::shared_ptr<std::filesystem::path> currentDir);
-      void sendRequestSession(std::shared_ptr<ttp2::ServerSessionController> serverSessionController, int clientSocket, std::shared_ptr<std::filesystem::path> currentDir);
+      void returnSolutionSession(SharedSessionVariables sharedSessionVariables);
+      void sendRequestSession(SharedSessionVariables sharedSessionVariables);
   };
 }
 

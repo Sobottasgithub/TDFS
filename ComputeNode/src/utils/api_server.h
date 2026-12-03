@@ -3,6 +3,8 @@
 
 #include "compute_core.h"
 
+#include <server_session_controller.h>
+
 #include <string>
 #include <memory>
 
@@ -18,6 +20,8 @@ namespace tdfs {
       std::shared_ptr<tdfs::ComputeCore> computeCore;
 
       void clientManager(int serverSocket, int clientSocket);
+      void returnSolutionSession(std::shared_ptr<ttp2::ServerSessionController> serverSessionController, int clientSocket, std::shared_ptr<std::filesystem::path> currentDir);
+      void sendRequestSession(std::shared_ptr<ttp2::ServerSessionController> serverSessionController, int clientSocket, std::shared_ptr<std::filesystem::path> currentDir);
   };
 }
 

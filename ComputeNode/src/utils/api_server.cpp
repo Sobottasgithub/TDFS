@@ -1,6 +1,7 @@
 #include "api_server.h"
 
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <tablog.h>
 #include <tdfs_packet_types.h>
@@ -11,7 +12,6 @@
 #include <sys/epoll.h>
 
 #include <network_helpers.h>
-#include <server_session_controller.h>
 #include <packet_types.h>
 
 #include <tablog_registry.h>
@@ -82,9 +82,36 @@ namespace tdfs {
 
       this->computeCore->registerApiSocket(clientSocket);
 
-      std::filesystem::path currentPath = "/";
+      std::shared_ptr<std::filesystem::path> currentDir = std::make_shared<std::filesystem::path>(std::filesystem::path("/"));
 
-      while (serverSessionController->isConnected()) {
+      // WARNING TODO: Lock Mutex when accessing vars.
+      std::thread sendRequestSessionThread([this, serverSessionController, clientSocket, currentDir]() {
+        sendRequestSession(serverSessionController, clientSocket, currentDir);
+      });
+
+      std::thread returnSolutionSessionThread([this, serverSessionController, clientSocket, currentDir]() {
+        returnSolutionSession(serverSessionController, clientSocket, currentDir);
+      });
+
+      this->logger->log(tablog::INFO, "Terminated!");
+
+      this->computeCore->removeRegisteredApiSocket(clientSocket);
+
+      if (sendRequestSessionThread.joinable()) {
+        sendRequestSessionThread.join();
+      }
+
+      if (returnSolutionSessionThread.joinable()) {
+        returnSolutionSessionThread.join();   
+      }
+  
+      if (networkingSession.joinable()) {
+        networkingSession.join();
+      }    
+  }
+
+  void ApiServer::sendRequestSession(std::shared_ptr<ttp2::ServerSessionController> serverSessionController, int clientSocket, std::shared_ptr<std::filesystem::path> currentDir) {
+    while (serverSessionController->isConnected()) {
         if (serverSessionController->hasRequest()) {
           ttp2::Packet::Packet packet = serverSessionController->popRequest();
           this->logger->log(tablog::DEBUG, "Received packet id: " + std::to_string(packet.id));
@@ -98,28 +125,24 @@ namespace tdfs {
           if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
             ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
             mkdir.requestId = clientSocket;
-            mkdir.currentDirPath = currentPath.string();
+            mkdir.currentDirPath = currentDir->string();
             packet.payload = mkdir;
           }
-          
+      
           this->computeCore->pushApiRequest(packet);
         } else {
           std::this_thread::yield();
         }
+    }
+  }
 
-        // TODO: Hand back solutions in other thread
+  void ApiServer::returnSolutionSession(std::shared_ptr<ttp2::ServerSessionController> serverSessionController, int clientSocket, std::shared_ptr<std::filesystem::path> currentDir) {
+    while (serverSessionController->isConnected()) {
         if (this->computeCore->hasApiSocketSolution(clientSocket)) {
             while(this->computeCore->hasApiSocketSolution(clientSocket)) {
                 serverSessionController->pushResponse(this->computeCore->getSolutionFromApiSocket(clientSocket));
             }
         }
-      }
-
-      this->logger->log(tablog::INFO, "Terminated!");
-
-      this->computeCore->removeRegisteredApiSocket(clientSocket);      
-      if (networkingSession.joinable()) {
-          networkingSession.join();
-      }    
+    }
   }
 }

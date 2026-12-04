@@ -123,16 +123,15 @@ namespace tdfs::cli {
   }
 
   void CliEngine::createCurrentPrompt(const std::string path) {
-    this->currentPrompt = basePrompt + " \033[32m" + path + "\033[0m >";
+    this->currentPrompt = basePrompt + " \033[32m" + path + "\033[0m> ";
   }
 
   void CliEngine::displayWelcomeMessage() {
-    std::cout << " _______ _____  ______ _____         _____ _      _____ " << std::endl;
-    std::cout << "|__   __|  __ \\|  ____/ ____|       / ____| |    |_   _|" << std::endl;
-    std::cout << "   | |  | |  | | |__ | (___        | |    | |      | |  " << std::endl;
-    std::cout << "   | |  | |  | |  __| \\___ \\       | |    | |      | |  " << std::endl;
-    std::cout << "   | |  | |__| | |    ____) |      | |____| |____ _| |_ " << std::endl;
-    std::cout << "   |_|  |_____/|_|   |_____/        \\_____|______|_____|" << std::endl;
+    std::cout << "\33[35m   _______ _____  _______ _______      ______ _____   _______ \033[0m"<< std::endl;
+    std::cout << "\33[35m  |_     _|     \\|    ___|     __|    |      |     |_|_     _|\033[0m"<< std::endl;
+    std::cout << "\33[35m    |   | |  --  |    ___|__     |    |   ---|       |_|   |_ \033[0m"<< std::endl;
+    std::cout << "\33[35m    |___| |_____/|___|   |_______|    |______|_______|_______|\n\033[0m"<< std::endl;
+    
     std::cout << "Tablo Distributed File System" << std::endl;
     std::cout << "type 'h' for help" << std::endl;
   }

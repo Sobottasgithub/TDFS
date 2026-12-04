@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <tablog.h>
 #include <tdfs_packet_types.h>
@@ -98,10 +99,6 @@ namespace tdfs {
         returnSolutionSession(sharedSessionVariables);
       });
 
-      this->logger->log(tablog::INFO, "Terminated!");
-
-      this->computeCore->removeRegisteredApiSocket(clientSocket);
-
       if (sendRequestSessionThread.joinable()) {
         sendRequestSessionThread.join();
       }
@@ -112,7 +109,11 @@ namespace tdfs {
   
       if (networkingSession.joinable()) {
         networkingSession.join();
-      }    
+      }
+
+      this->logger->log(tablog::INFO, "Terminated!");
+
+      this->computeCore->removeRegisteredApiSocket(clientSocket);
   }
 
   void ApiServer::sendRequestSession(std::shared_ptr<SharedSessionVariables> sharedSessionVariables) {
@@ -144,6 +145,10 @@ namespace tdfs {
           if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
             {
               std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
+              ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
+              cd.requestId = clientSocket;
+              cd.currentDirPath = currentDir->string();
+              packet.payload = cd;
               logger->log(tablog::DEBUG, "Cd received!");
             }
           }

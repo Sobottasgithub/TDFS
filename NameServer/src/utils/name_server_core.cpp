@@ -53,8 +53,14 @@ namespace tdfs {
           ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
           mkdir.status = fileDistributionManager.mkdir(mkdir.currentDirPath, mkdir.dirPath);
           addressedPacket.packet.payload = mkdir;
-          addressedPacket.port = addressedPacket.port - 1;
+          addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
           this->peerSessionController->sendPacket(addressedPacket);
+        } else if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
+          ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
+
+          addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
+          this->peerSessionController->sendPacket(addressedPacket);
+          logger->log(tablog::DEBUG, "Received CD");
         }
       }
     }

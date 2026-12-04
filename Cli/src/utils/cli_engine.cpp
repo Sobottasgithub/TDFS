@@ -15,11 +15,12 @@
 namespace tdfs::cli {
   CliEngine::CliEngine() {
     displayWelcomeMessage();
+    createCurrentPrompt("/");
 
     char* query;
     bool queryCycle = true;
     while(queryCycle) {
-      query = ::readline("\033[45;97m TDFS \033[0m> ");
+      query = ::readline(this->currentPrompt.c_str());
       if (query == nullptr) {
         continue;
       }
@@ -119,6 +120,10 @@ namespace tdfs::cli {
     } catch (const std::out_of_range&) {
       std::cout << "\033[45;101m ERROR: \033[0m Port does not exist" << std::endl;
     }
+  }
+
+  void CliEngine::createCurrentPrompt(const std::string path) {
+    this->currentPrompt = basePrompt + " \033[32m" + path + "\033[0m >";
   }
 
   void CliEngine::displayWelcomeMessage() {

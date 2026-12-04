@@ -10,13 +10,17 @@ namespace tdfs {
         CliEngine();
 
       private:
+        const std::string basePrompt = "\033[45;97m TDFS \033[0m";
+        std::string currentPrompt = basePrompt;
+        
         ApiClient apiClient;
 
         void connect();
         void connectToTdfs();
         void executeCommand(const std::string stringQuery);
         void handleResponse(ttp2::Packet::Packet packet);
-        
+        void createCurrentPrompt(const std::string path);
+
         void displayWelcomeMessage();
         void displayHelp();
     };

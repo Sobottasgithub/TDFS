@@ -133,6 +133,9 @@ namespace tdfs {
               ls.requestId = clientSocket;
               if (ls.directory.size() == 0) {
                 ls.directory = sharedSessionVariables->currentDir->string();
+              } else {
+                ls.directory = (*sharedSessionVariables->currentDir / std::filesystem::path(ls.directory)).lexically_normal();
+                logger->log(tablog::DEBUG, "lsDir: " + ls.directory);
               }
               packet.payload = ls;
             }

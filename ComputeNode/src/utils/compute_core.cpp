@@ -118,6 +118,9 @@ namespace tdfs {
         } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
           ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
           pushSolutionToApiSocket(mkdir.requestId, packet);
+        } else if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
+          ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
+          pushSolutionToApiSocket(cd.requestId, packet);
         }
         logger->log(tablog::DEBUG, "receivedPacket");
       }

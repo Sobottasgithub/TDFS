@@ -58,7 +58,8 @@ namespace tdfs::cli {
       this->apiClient.sendPacket(packet);
 
       if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)
-          || std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
+          || std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)
+          || std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
         while (!this->apiClient.hasResponse()) {}
         handleResponse(this->apiClient.popResonse());
       }
@@ -79,12 +80,19 @@ namespace tdfs::cli {
         }
       }
       std::cout << std::endl;
-    } if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
+    } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
       ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
       if (mkdir.status) {
         std::cout << "\033[92m Success \033[0m" << std::endl;
       } else {
         std::cout << "\033[91m Failed \033[0m" << std::endl;
+      }
+    } else if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
+      ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
+      if (cd.status) {
+        createCurrentPrompt(cd.currentDirPath);
+      } else {
+        std::cout << "\033[91m Failed:\033[0m directory not found" << std::endl;
       }
     }
   }

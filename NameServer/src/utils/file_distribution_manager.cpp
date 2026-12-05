@@ -169,24 +169,28 @@ namespace tdfs {
 
   std::tuple<bool, std::string> FileDistributionManager::cd(const std::filesystem::path currentPath, const std::filesystem::path cdDirPath) {
     // INFO: correct Filepath
-    std::filesystem::path realMkdirPath;
-    realMkdirPath = (currentPath / cdDirPath).lexically_normal();
-    if (realMkdirPath.empty()) {
+    std::filesystem::path realDirPath;
+    realDirPath = (currentPath / cdDirPath).lexically_normal();
+    if (realDirPath.empty()) {
       return {false, currentPath};
     }
     
     // INFO: Check if file
-    if (std::filesystem::path(realMkdirPath).has_extension()) {
+    if (std::filesystem::path(realDirPath).has_extension()) {
       return {false, currentPath};
     }
 
     // INFO: Escape last /
-    if (realMkdirPath.filename().empty() && realMkdirPath != realMkdirPath.root_path()) {
-      realMkdirPath = realMkdirPath.parent_path();
-    } else if (realMkdirPath.empty()) {
+    if (realDirPath.filename().empty() && realDirPath != realDirPath.root_path()) {
+      realDirPath = realDirPath.parent_path();
+    } else if (realDirPath.empty()) {
       return {false, currentPath};
     }
 
-    return {true, realMkdirPath};
+    if (!this->fileLocationManager.isExistingDir(realDirPath)) {
+      return {false, currentPath};
+    }
+
+    return {true, realDirPath};
   }
 }

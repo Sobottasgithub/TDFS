@@ -236,7 +236,6 @@ namespace tdfs {
   }
 
   bool FileLocationManager::mkdir(const std::filesystem::path dirPath) {
-
     if (!this->xmlFile.empty()) {
       pugi::xml_node currentNode = this->xmlFile.child("Files");
 
@@ -275,5 +274,36 @@ namespace tdfs {
       }
     }
     return false;
+  }
+
+  bool FileLocationManager::isExistingDir(const std::filesystem::path dirPath) {
+    if (!this->xmlFile.empty()) {
+      pugi::xml_node currentNode = this->xmlFile.child("Files");
+      
+      auto dirIterator = dirPath.begin();
+      for (++dirIterator; dirIterator != dirPath.end(); ++dirIterator) {
+        bool found = false;
+        for (pugi::xpath_node xmlDirPath : currentNode) {
+          pugi::xml_node xmlDirNode = xmlDirPath.node();
+          std::string xmlDirName = xmlDirNode.name();
+          if (!xmlDirName.compare("Dir")) {
+            pugi::xml_attribute nameAttribute = xmlDirNode.attribute("name");
+            if (nameAttribute) {
+              const std::string currentName = nameAttribute.as_string();
+              if (currentName == dirIterator->string()) {
+                currentNode = xmlDirNode;
+                found = true;
+
+              }
+            }
+          }
+        }
+
+        if (!found) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 }

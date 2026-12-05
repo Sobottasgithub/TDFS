@@ -4,6 +4,7 @@
 #include "file_loacation_manager.h"
 #include "config/config.h"
 
+#include <tuple>
 #include <memory>
 #include <arrow/csv/api.h>
 #include <filesystem>
@@ -21,6 +22,7 @@ namespace tdfs {
       bool ls(ttp2::PeerSessionController::AddressedPacket addressedPacket);
 
       bool mkdir(const std::filesystem::path currentPath, const std::filesystem::path createDirPath);
+      std::tuple<bool, std::string> cd(const std::filesystem::path currentPath, const std::filesystem::path cdDirPath);
 
     private:
       std::shared_ptr<tablog::Tablog> logger;

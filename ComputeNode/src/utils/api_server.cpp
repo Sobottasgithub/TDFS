@@ -174,12 +174,10 @@ namespace tdfs {
               ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
               if (cd.status) {
                 sharedSessionVariables->currentDir = std::make_shared<std::filesystem::path>(cd.currentDirPath);
-                serverSessionController->pushResponse(packet);
               }
             }
-          } else {
-            serverSessionController->pushResponse(packet);
           }
+          serverSessionController->pushResponse(packet);
         }
       }
     }

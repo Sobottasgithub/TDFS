@@ -206,8 +206,34 @@ namespace tdfs {
     std::vector<std::string> fileNames;
 
     if (!this->xmlFile.empty()) {
-      pugi::xml_node fileRoot = this->xmlFile.child("Files");
-      for (pugi::xpath_node filePath : fileRoot) {
+      pugi::xml_node currentNode = this->xmlFile.child("Files");
+      // INFO: cd directory
+      auto dirIterator = path.begin();
+      for (++dirIterator; dirIterator != path.end(); ++dirIterator) {
+        bool found = false;
+        for (pugi::xpath_node xmlDirPath : currentNode) {
+          pugi::xml_node xmlDirNode = xmlDirPath.node();
+          std::string xmlDirName = xmlDirNode.name();
+          if (!xmlDirName.compare("Dir")) {
+            pugi::xml_attribute nameAttribute = xmlDirNode.attribute("name");
+            if (nameAttribute) {
+              const std::string currentName = nameAttribute.as_string();
+              if (currentName == dirIterator->string()) {
+                currentNode = xmlDirNode;
+                found = true;
+
+              }
+            }
+          }
+        }
+
+        if (!found) {
+          return {};
+        }
+      }
+      
+      // INFO: Get contents
+      for (pugi::xpath_node filePath : currentNode) {
         pugi::xml_node file = filePath.node();
         std::string fileXmlName = file.name();
         if (!fileXmlName.compare("File")) {

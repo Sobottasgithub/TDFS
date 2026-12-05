@@ -127,9 +127,15 @@ namespace tdfs {
           this->logger->log(tablog::DEBUG, "Received packet id: " + std::to_string(packet.id));
 
           if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)) {
-            ttp2::Packet::tdfs::Ls ls = std::get<ttp2::Packet::tdfs::Ls>(packet.payload);
-            ls.requestId = clientSocket;
-            packet.payload = ls;
+            {
+              std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
+              ttp2::Packet::tdfs::Ls ls = std::get<ttp2::Packet::tdfs::Ls>(packet.payload);
+              ls.requestId = clientSocket;
+              if (ls.directory.size() == 0) {
+                ls.directory = sharedSessionVariables->currentDir->string();
+              }
+              packet.payload = ls;
+            }
           }
 
           if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {

@@ -19,7 +19,7 @@ namespace tdfs {
       FileDistributionManager(std::shared_ptr<tud::ServerDiscovery> serverDiscovery, std::shared_ptr<ttp2::PeerSessionController> peerSessionController);
 
       bool addFile(std::shared_ptr<arrow::Table> inputFile, const std::filesystem::path fileName);
-      bool ls(ttp2::PeerSessionController::AddressedPacket addressedPacket);
+      std::tuple<bool, std::vector<std::string>> ls(const std::filesystem::path dirPath);
 
       bool mkdir(const std::filesystem::path currentPath, const std::filesystem::path createDirPath);
       std::tuple<bool, std::string> cd(const std::filesystem::path currentPath, const std::filesystem::path cdDirPath);

@@ -47,8 +47,15 @@ namespace tdfs {
           ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
           fileDistributionManager.addFile(copyFromLocal.payload, copyFromLocal.filePath);
         } else if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)) {
+          ttp2::Packet::tdfs::Ls ls = std::get<ttp2::Packet::tdfs::Ls>(packet.payload);
+          auto [status, content] = fileDistributionManager.ls(ls.directory);
+          ttp2::Packet::tdfs::LsSolution lsSolution;
+          lsSolution.requestId = ls.requestId;
+          lsSolution.content = content;
+
+          addressedPacket.packet.payload = lsSolution; 
           addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
-          fileDistributionManager.ls(addressedPacket);
+          this->peerSessionController->sendPacket(addressedPacket);
         } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
           ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
           mkdir.status = fileDistributionManager.mkdir(mkdir.currentDirPath, mkdir.dirPath);

@@ -97,16 +97,9 @@ namespace tdfs {
     return true;
   }
 
-  bool FileDistributionManager::ls(ttp2::PeerSessionController::AddressedPacket addressedPacket) {
-    ttp2::Packet::Packet packet = addressedPacket.packet;
-    ttp2::Packet::tdfs::Ls ls = std::get<ttp2::Packet::tdfs::Ls>(packet.payload);
-    ttp2::Packet::tdfs::LsSolution lsSolution;
-    lsSolution.requestId = ls.requestId;
-    lsSolution.content = this->fileLocationManager.ls(ls.directory);
-    packet.payload = lsSolution;
-    addressedPacket.packet = packet;
-    this->peerSessionController->sendPacket(addressedPacket);
-    return true;
+  std::tuple<bool, std::vector<std::string>> FileDistributionManager::ls(const std::filesystem::path dirPath) {
+    std::vector<std::string> contents = this->fileLocationManager.ls(dirPath);
+    return {true, contents};
   }
 
   std::filesystem::path FileDistributionManager::getUniqueFileName(std::filesystem::path fileName) {

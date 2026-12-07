@@ -16,7 +16,7 @@ namespace tdfs::cli {
   std::string CliHelp::generateHeadder(const std::string title, int size) {
     const std::string infill = "─";
 
-    int seperatorSize = (size - (title.size()+2));
+    int seperatorSize = size - (title.size());
     int leftSeperator = seperatorSize / 2;
     int rightSeperator = seperatorSize - leftSeperator;
 

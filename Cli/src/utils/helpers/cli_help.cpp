@@ -17,7 +17,7 @@ namespace tdfs::cli {
 
     std::cout << generateHeadder("TDFS─Commands", maxLineSize) << std::endl;
     for (int index = 0; index < commandHelpCollection.size(); index++) {
-      std::cout << generateCommandHelp(commandHelpCollection.at(index)) << std::flush;
+      std::cout << generateCommandHelp(commandHelpCollection.at(index), maxLineSize) << std::flush;
     }    
     std::cout << generateFooter(maxLineSize) << std::endl;
   }
@@ -60,7 +60,7 @@ namespace tdfs::cli {
     return output;
   }
 
-  std::string CliHelp::generateCommandHelp(CommandHelp commandHelp) {
+  std::string CliHelp::generateCommandHelp(CommandHelp commandHelp, const int maxSize) {
     if (commandHelp.command.size() == 0 && commandHelp.commandName.size() == 0) {
       return "";
     }
@@ -70,15 +70,27 @@ namespace tdfs::cli {
       if (commandHelp.command.size() > 0) {
         helpOutput += " " + commandHelp.commandName + ": ";
       } else {
-        helpOutput += " " + commandHelp.commandName + "\n";
+        helpOutput += " " + commandHelp.commandName;
+        helpOutput += generateEnd(maxSize - helpOutput.size());
+        helpOutput += "\n";
       }
     }
 
     if (commandHelp.command.size() > 0) {
-      helpOutput += commandHelp.command + "\n";
+      helpOutput += commandHelp.command;
+      helpOutput += generateEnd(maxSize - helpOutput.size());
+      helpOutput += "\n";
     }
     
     return helpOutput;
   }
 
+  std::string CliHelp::generateEnd(const int size) {
+    std::string output = "";
+    for (int index = 0; index < size+1; index++) {
+      output += " ";
+    }
+    output += "│";
+    return output;
+  }
 }

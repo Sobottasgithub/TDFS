@@ -20,7 +20,8 @@ namespace tdfs::cli {
     private:
       std::string generateHeadder(const std::string title, int size);
       std::string generateFooter(int size);
-      std::string generateCommandHelp(CommandHelp commandHelp);
+      std::string generateCommandHelp(CommandHelp commandHelp, const int maxSize);
+      std::string generateEnd(const int size);
   };
 }
 

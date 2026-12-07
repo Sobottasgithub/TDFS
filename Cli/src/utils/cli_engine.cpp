@@ -11,11 +11,14 @@
 
 #include "tokenizer.h"
 #include "interpreter.h"
+#include "helpers/cli_help.h"
 
 namespace tdfs::cli {
   CliEngine::CliEngine() {
     displayWelcomeMessage();
     createCurrentPrompt("/");
+
+    CliHelp cliHelp;
 
     char* query;
     bool queryCycle = true;
@@ -30,7 +33,7 @@ namespace tdfs::cli {
       }
       
       if (!stringQuery.compare("h")) {
-        displayHelp();
+        cliHelp.displayHelp();
       } else if (!stringQuery.compare("q")) {
         // TODO: disconnect from tdfs server
         queryCycle = false;
@@ -142,14 +145,5 @@ namespace tdfs::cli {
     
     std::cout << "Tablo Distributed File System" << std::endl;
     std::cout << "type 'h' for help" << std::endl;
-  }
-
-  void CliEngine::displayHelp() {
-    // TODO WARNING: This will later be replaced by a better system
-    // that can generate the commands with args etc automatically when
-    // the first real commands are implemented
-    std::cout << "---- TDFS commands ----" << std::endl;
-    std::cout << "Quit: q" << std::endl;
-    std::cout << "Connect: c" << std::endl;
   }
 }

@@ -22,7 +22,6 @@ namespace tdfs {
         void createCurrentPrompt(const std::string path);
 
         void displayWelcomeMessage();
-        void displayHelp();
     };
   }
 }

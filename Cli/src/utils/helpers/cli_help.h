@@ -1,0 +1,24 @@
+#ifndef CLI_HELP_H
+#define CLI_HELP_H
+
+#include <string>
+#include <map>
+
+namespace tdfs::cli {
+  class CliHelp {
+    public:
+      struct CommandHelp {
+        std::string command = "";
+        std::map<std::string, std::string> flags = {};
+        std::map<std::string, std::string> values = {};
+        int maxLineSize = 1;
+      };
+
+      void displayHelp();
+
+    private:
+      std::string generateHelp(CommandHelp);
+  };
+}
+
+#endif

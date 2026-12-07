@@ -1,15 +1,24 @@
 #include "cli_help.h"
 
 #include <iostream>
+#include <vector>
 
 namespace tdfs::cli {
     void CliHelp::displayHelp() {
     // INFO: MIN 15
     const int maxLineSize = 24;
 
+    std::vector<CommandHelp> commandHelpCollection = {};
+    CommandHelp quitCommandHelp = {"Quit", "q"};
+    commandHelpCollection.emplace_back(quitCommandHelp);
+
+    CommandHelp connectCommandHelp = {"Connect", "c"};
+    commandHelpCollection.emplace_back(connectCommandHelp);
+
     std::cout << generateHeadder("TDFS─Commands", maxLineSize) << std::endl;
-    std::cout << "│Quit: q                 │" << std::endl;
-    std::cout << "│Connect: c              │" << std::endl;
+    for (int index = 0; index < commandHelpCollection.size(); index++) {
+      std::cout << generateCommandHelp(commandHelpCollection.at(index)) << std::flush;
+    }    
     std::cout << generateFooter(maxLineSize) << std::endl;
   }
 
@@ -51,8 +60,24 @@ namespace tdfs::cli {
     return output;
   }
 
-  std::string CliHelp::generateCommandHelp(CommandHelp) {
-    std::string helpOutput = "│";
+  std::string CliHelp::generateCommandHelp(CommandHelp commandHelp) {
+    if (commandHelp.command.size() == 0 && commandHelp.commandName.size() == 0) {
+      return "";
+    }
+
+    std::string helpOutput = "├";
+    if (commandHelp.commandName.size() > 0) {
+      if (commandHelp.command.size() > 0) {
+        helpOutput += " " + commandHelp.commandName + ": ";
+      } else {
+        helpOutput += " " + commandHelp.commandName + "\n";
+      }
+    }
+
+    if (commandHelp.command.size() > 0) {
+      helpOutput += commandHelp.command + "\n";
+    }
+    
     return helpOutput;
   }
 

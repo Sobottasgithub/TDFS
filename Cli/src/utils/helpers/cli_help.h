@@ -8,6 +8,7 @@ namespace tdfs::cli {
   class CliHelp {
     public:
       struct CommandHelp {
+        std::string commandName = "";
         std::string command = "";
         std::map<std::string, std::string> flags = {};
         std::map<std::string, std::string> values = {};
@@ -19,7 +20,7 @@ namespace tdfs::cli {
     private:
       std::string generateHeadder(const std::string title, int size);
       std::string generateFooter(int size);
-      std::string generateCommandHelp(CommandHelp);
+      std::string generateCommandHelp(CommandHelp commandHelp);
   };
 }
 

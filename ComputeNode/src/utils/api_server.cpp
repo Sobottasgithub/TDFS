@@ -135,8 +135,8 @@ namespace tdfs {
                 ls.directory = sharedSessionVariables->currentDir->string();
               } else {
                 std::filesystem::path directory = (*sharedSessionVariables->currentDir / std::filesystem::path(ls.directory)).lexically_normal();
-                if (directory.has_parent_path() && directory.parent_path() != directory) {
-                directory = directory.parent_path();
+                if (!directory.has_filename() && directory.has_parent_path() && directory.parent_path() != directory) {
+                  directory = directory.parent_path();
                 }
 
                 ls.directory = directory;

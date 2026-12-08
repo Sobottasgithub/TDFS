@@ -20,7 +20,7 @@ namespace tdfs {
                              const std::filesystem::path snippetStoragePath,
                              const std::string storageNodeIpv4);
       std::vector<std::filesystem::path> getFileNames();
-      std::vector<std::string> ls(std::filesystem::path path);
+      std::tuple<bool, std::vector<std::string>> ls(std::filesystem::path path);
       bool mkdir(const std::filesystem::path dirPath);
       bool isExistingDir(const std::filesystem::path dirPath);
       

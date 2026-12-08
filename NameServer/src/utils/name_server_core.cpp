@@ -52,6 +52,7 @@ namespace tdfs {
           ttp2::Packet::tdfs::LsSolution lsSolution;
           lsSolution.requestId = ls.requestId;
           lsSolution.content = content;
+          lsSolution.status = status;
 
           addressedPacket.packet.payload = lsSolution; 
           addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port

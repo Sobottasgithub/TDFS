@@ -98,8 +98,7 @@ namespace tdfs {
   }
 
   std::tuple<bool, std::vector<std::string>> FileDistributionManager::ls(const std::filesystem::path dirPath) {
-    std::vector<std::string> contents = this->fileLocationManager.ls(dirPath);
-    return {true, contents};
+    return this->fileLocationManager.ls(dirPath);
   }
 
   std::filesystem::path FileDistributionManager::getUniqueFileName(std::filesystem::path fileName) {

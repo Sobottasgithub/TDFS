@@ -75,14 +75,18 @@ namespace tdfs::cli {
   void CliEngine::handleResponse(ttp2::Packet::Packet packet) {
     if (std::holds_alternative<ttp2::Packet::tdfs::LsSolution>(packet.payload)) {
       ttp2::Packet::tdfs::LsSolution lsSolution = std::get<ttp2::Packet::tdfs::LsSolution>(packet.payload);
-      for (int index = 0; index < lsSolution.content.size(); index++) {
-        std::cout << lsSolution.content.at(index);
+      if (lsSolution.status) {
+        for (int index = 0; index < lsSolution.content.size(); index++) {
+          std::cout << lsSolution.content.at(index);
 
-        if (index+1 < lsSolution.content.size()) {
-          std::cout << " ";
+          if (index+1 < lsSolution.content.size()) {
+            std::cout << " ";
+          }
         }
+        std::cout << std::endl;
+      } else {
+        std::cout << "\033[91m Failed:\033[0m no such file or directory" << std::endl;
       }
-      std::cout << std::endl;
     } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
       ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
       if (mkdir.status) {

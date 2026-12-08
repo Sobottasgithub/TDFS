@@ -202,7 +202,7 @@ namespace tdfs {
     return fileNames;
   }
 
-  std::vector<std::string> FileLocationManager::ls(std::filesystem::path path) {
+  std::tuple<bool, std::vector<std::string>> FileLocationManager::ls(std::filesystem::path path) {
     std::vector<std::string> fileNames;
 
     if (!this->xmlFile.empty()) {
@@ -228,7 +228,7 @@ namespace tdfs {
         }
 
         if (!found) {
-          return {};
+          return {false, {}};
         }
       }
       
@@ -258,7 +258,7 @@ namespace tdfs {
         }
       }
     }
-    return fileNames;
+    return {true, fileNames};
   }
 
   bool FileLocationManager::mkdir(const std::filesystem::path dirPath) {

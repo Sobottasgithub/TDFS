@@ -68,7 +68,7 @@ namespace tdfs::cli {
       }
       
     } catch (const std::invalid_argument& invalidArgument) {
-      std::cout << "\033[45;101m ERROR: \033[0m " << invalidArgument.what() << std::endl;
+      std::cout << "\033[45;101m ERROR: \033[0m invalid argument " << invalidArgument.what() << std::endl;
     }
   }
 
@@ -121,7 +121,11 @@ namespace tdfs::cli {
       }
       return;
     }
-    connectToTdfs();
+    try {
+      connectToTdfs();
+    } catch (const std::runtime_error& runtimeError) {
+      std::cout << "\033[45;101m ERROR: \033[0m connection failed" << std::endl;
+    }
   }
 
   void CliEngine::connectToTdfs() {

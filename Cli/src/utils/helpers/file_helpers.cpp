@@ -11,6 +11,10 @@ namespace tdfs::cli {
       arrow::io::IOContext ioContext = arrow::io::default_io_context();
 
       arrow::Result<std::shared_ptr<arrow::io::ReadableFile>> maybeFile = arrow::io::ReadableFile::Open(filePath);
+      if (!maybeFile.ok()) {
+        throw std::runtime_error("invalid filepath!");
+      }
+      
       std::shared_ptr<arrow::io::InputStream> fileInput = *maybeFile;
 
       arrow::csv::ReadOptions readOptions = arrow::csv::ReadOptions::Defaults();

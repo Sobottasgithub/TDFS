@@ -10,7 +10,7 @@ namespace tdfs {
         CliEngine();
 
       private:
-        const std::string basePrompt = "\033[45;97m TDFS \033[0m";
+        const std::string basePrompt = "\033[45;97;1m TDFS \033[0m";
         std::string currentPrompt = basePrompt;
         
         ApiClient apiClient;

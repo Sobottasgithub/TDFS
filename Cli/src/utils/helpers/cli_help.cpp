@@ -5,8 +5,7 @@
 
 namespace tdfs::cli {
     void CliHelp::displayHelp() {
-    // INFO: MIN 15
-    const int maxLineSize = 24;
+    const int maxLineSize = 40;
 
     std::vector<CommandHelp> commandHelpCollection = {};
     CommandHelp quitCommandHelp = {"Quit", "q"};
@@ -14,6 +13,12 @@ namespace tdfs::cli {
 
     CommandHelp connectCommandHelp = {"Connect", "c"};
     commandHelpCollection.emplace_back(connectCommandHelp);
+
+    CommandHelp lsCommandHelp = {"List contents", "ls", "[DIRECTORY] [FLAGS]"};
+    commandHelpCollection.emplace_back(lsCommandHelp);
+
+    CommandHelp cdCommandHelp = {"Change directory", "cd", "[DIRECTORY]"};
+    commandHelpCollection.emplace_back(cdCommandHelp);
 
     std::cout << generateHeadder("TDFS─Commands", maxLineSize) << std::endl;
     for (int index = 0; index < commandHelpCollection.size(); index++) {
@@ -66,20 +71,34 @@ namespace tdfs::cli {
     }
 
     std::string helpOutput = "├";
-    if (commandHelp.commandName.size() > 0) {
+    {
+      // INFO: Store size as a variable because of ansi escape code taking size too
+      int commandNameSize = helpOutput.size();
+      if (commandHelp.commandName.size() > 0) {
+        if (commandHelp.command.size() > 0) {
+          helpOutput += " \33[94;1m" + commandHelp.commandName + "\033[0m: ";
+          commandNameSize += 3 + commandHelp.commandName.size();
+        } else {
+          helpOutput += " \33[94;1m"+ commandHelp.commandName + "\033[0m";
+          commandNameSize += 1 + commandHelp.commandName.size();
+          helpOutput += generateEnd(maxSize - commandNameSize);
+          helpOutput += "\n";
+        }
+      }
+
       if (commandHelp.command.size() > 0) {
-        helpOutput += " " + commandHelp.commandName + ": ";
-      } else {
-        helpOutput += " " + commandHelp.commandName;
-        helpOutput += generateEnd(maxSize - helpOutput.size());
+        helpOutput += commandHelp.command;
+        commandNameSize += commandHelp.command.size();
+        helpOutput += generateEnd(maxSize - commandNameSize);
         helpOutput += "\n";
       }
     }
 
-    if (commandHelp.command.size() > 0) {
-      helpOutput += commandHelp.command;
-      helpOutput += generateEnd(maxSize - helpOutput.size());
-      helpOutput += "\n";
+    if (commandHelp.synopsis.size() > 0) {
+      std::string synopsis = "│ ├ SYNOPSIS ";
+      synopsis += commandHelp.synopsis;
+      synopsis += generateEnd((maxSize - synopsis.size())+2);
+      helpOutput += synopsis + "\n";
     }
     
     return helpOutput;

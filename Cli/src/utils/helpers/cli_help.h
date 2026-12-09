@@ -10,8 +10,8 @@ namespace tdfs::cli {
       struct CommandHelp {
         std::string commandName = "";
         std::string command = "";
+        std::string synopsis = "";
         std::map<std::string, std::string> flags = {};
-        std::map<std::string, std::string> values = {};
         int maxLineSize = 1;
       };
 

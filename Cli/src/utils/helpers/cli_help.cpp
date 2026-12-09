@@ -15,6 +15,7 @@ namespace tdfs::cli {
     commandHelpCollection.emplace_back(connectCommandHelp);
 
     CommandHelp lsCommandHelp = {"List contents", "ls", "[DIRECTORY] [FLAGS]"};
+    lsCommandHelp.flags.emplace("-d", "list dirs only");
     commandHelpCollection.emplace_back(lsCommandHelp);
 
     CommandHelp cdCommandHelp = {"Change directory", "cd", "[DIRECTORY]"};
@@ -106,6 +107,10 @@ namespace tdfs::cli {
       synopsis += generateEnd((maxSize - synopsis.size())+2);
       helpOutput += synopsis + "\n";
     }
+
+    if (commandHelp.flags.size() > 0) {
+      helpOutput += generateFlags(commandHelp.flags, maxSize);
+    }
     
     return helpOutput;
   }
@@ -116,6 +121,29 @@ namespace tdfs::cli {
       output += " ";
     }
     output += "│";
+    return output;
+  }
+
+  std::string CliHelp::generateFlags(std::map<std::string, std::string> flags, const int size) {
+    if (flags.size() <= 0) {
+      return "";
+    }
+    std::string output = "";
+
+    {
+      std::string flagOutput = "│ ├ FLAGS ";
+      flagOutput += generateEnd((size - flagOutput.size())+2);
+      flagOutput += "\n";
+      output += flagOutput;
+    }
+
+    for (const auto& [flag, description] : flags) {
+      std::string flagOutput = "│ ├─ " + flag + " " + description;
+      flagOutput += generateEnd((size - flagOutput.size())+4);
+      flagOutput += "\n";
+      output += flagOutput;
+    }
+
     return output;
   }
 }

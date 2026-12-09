@@ -22,6 +22,7 @@ namespace tdfs::cli {
       std::string generateFooter(int size);
       std::string generateCommandHelp(CommandHelp commandHelp, const int maxSize);
       std::string generateEnd(const int size);
+      std::string generateFlags(std::map<std::string, std::string> flags, const int size);
   };
 }
 

@@ -31,7 +31,11 @@ namespace tdfs {
                               " Start: " + std::to_string(copyFromLocal.start) +
                               " End: " + std::to_string(copyFromLocal.end));
 
-    std::string snippetPath = this->rootFilePath.string() + copyFromLocal.filePath;
+    std::filesystem::path indirectDataDirPath(copyFromLocal.filePath);
+    if (indirectDataDirPath.is_absolute()) {
+      indirectDataDirPath = indirectDataDirPath.relative_path();
+    }
+    std::string snippetPath = (this->rootFilePath / indirectDataDirPath).lexically_normal().string();
 
     // INFO: Create file
     if (!std::filesystem::exists(snippetPath)) {

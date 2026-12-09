@@ -16,9 +16,9 @@
 namespace tdfs {
   class FileDistributionManager {
     public:
-      FileDistributionManager(std::shared_ptr<tud::ServerDiscovery> serverDiscovery, std::shared_ptr<ttp2::PeerSessionController> peerSessionController);
+      FileDistributionManager(std::shared_ptr<ttp2::PeerSessionController> peerSessionController);
 
-      bool addFile(std::shared_ptr<arrow::Table> inputFile, const std::filesystem::path fileName);
+      bool addFile(std::shared_ptr<arrow::Table> inputFile, const std::filesystem::path fileName, std::vector<std::string> computeNodeIps);
       std::tuple<bool, std::vector<std::string>> ls(const std::filesystem::path dirPath);
 
       bool mkdir(const std::filesystem::path currentPath, const std::filesystem::path createDirPath);
@@ -27,7 +27,6 @@ namespace tdfs {
     private:
       std::shared_ptr<tablog::Tablog> logger;
       FileLocationManager fileLocationManager;
-      std::shared_ptr<tud::ServerDiscovery> serverDiscovery;
       std::shared_ptr<ttp2::PeerSessionController> peerSessionController;
       tdfs::Config& config = tdfs::Config::getInstance();
 

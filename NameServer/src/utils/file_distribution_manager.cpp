@@ -15,27 +15,23 @@
 #include <tdfs_packet_types.h>
 
 namespace tdfs {
-  FileDistributionManager::FileDistributionManager(std::shared_ptr<tud::ServerDiscovery> serverDiscovery, std::shared_ptr<ttp2::PeerSessionController> peerSessionController) {
+  FileDistributionManager::FileDistributionManager(std::shared_ptr<ttp2::PeerSessionController> peerSessionController) {
     tablog::TablogRegistry* registry = &tablog::TablogRegistry::getInstance();
     this->logger = registry->get("TDFS");
 
-    this->serverDiscovery = serverDiscovery;
     this->peerSessionController = peerSessionController;
 
     this->logger->log(tablog::DEBUG, "Done!");
   }
 
-  bool FileDistributionManager::addFile(std::shared_ptr<arrow::Table> inputFile, const std::filesystem::path fileName) {
+  bool FileDistributionManager::addFile(std::shared_ptr<arrow::Table> inputFile, const std::filesystem::path fileName, std::vector<std::string> computeNodeIps) {
     std::filesystem::path newFileName = getUniqueFileName(fileName);
     this->fileLocationManager.createFile(newFileName);
 
-    std::vector<std::string> computeNodes = this->serverDiscovery->getDiscoveredAddresses();
-    logger->log(tablog::DEBUG, "ComputeNodes: " + std::to_string(computeNodes.size()));
-
     int currentReplicationCount = config.getReplications();
-    if (computeNodes.size() < currentReplicationCount) {
+    if (computeNodeIps.size() < currentReplicationCount) {
       bool displayedWarning = false;
-      while (computeNodes.size() < currentReplicationCount) {
+      while (computeNodeIps.size() < currentReplicationCount) {
         if (!displayedWarning) {
           this->logger->log(tablog::WARNING, "Node count was not sufficient to satisfy replication count. Scaling down replication count...");
           displayedWarning = true;
@@ -65,7 +61,7 @@ namespace tdfs {
       
         logger->log(tablog::DEBUG, "fileName: " + snippetFilePath.string());
         for (int replicationIndex = 0; replicationIndex < currentReplicationCount; replicationIndex++) {
-          const std::string nodeIpV4 = computeNodes.at(nodeReplicationDistributionIndex);
+          const std::string nodeIpV4 = computeNodeIps.at(nodeReplicationDistributionIndex);
 
           // INFO: Create Node Packet
           ttp2::Packet::tdfs::CopyFromLocal copyFromLocal;
@@ -83,7 +79,7 @@ namespace tdfs {
           
           this->fileLocationManager.createReplication(newFileName, snippetIndex, snippetFilePath, nodeIpV4);
 
-          if (nodeReplicationDistributionIndex + 1 == computeNodes.size()) {
+          if (nodeReplicationDistributionIndex + 1 == computeNodeIps.size()) {
             nodeReplicationDistributionIndex = 0;
           } else {
             nodeReplicationDistributionIndex++;

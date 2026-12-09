@@ -36,7 +36,7 @@ namespace tdfs {
     // INFO: Wait for Udp to finish setup before passing the instance
     udpDiscoveryInitFuture.wait();
     peerInitFuture.wait();
-    FileDistributionManager fileDistributionManager(this->serverDiscovery, this->peerSessionController);
+    FileDistributionManager fileDistributionManager(this->peerSessionController);
 
     // TODO: Refactor later!!!!
     while (true) {
@@ -45,7 +45,9 @@ namespace tdfs {
         ttp2::Packet::Packet packet = addressedPacket.packet;
         if (std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload)) {
           ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
-          fileDistributionManager.addFile(copyFromLocal.payload, copyFromLocal.filePath);
+
+          std::vector<std::string> discoveredComputeNodes = getComputeNodes();          
+          fileDistributionManager.addFile(copyFromLocal.payload, copyFromLocal.filePath, discoveredComputeNodes);
         } else if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)) {
           ttp2::Packet::tdfs::Ls ls = std::get<ttp2::Packet::tdfs::Ls>(packet.payload);
           auto [status, content] = fileDistributionManager.ls(ls.directory);
@@ -118,5 +120,38 @@ namespace tdfs {
     if (networkingSession.joinable()) {
       networkingSession.join();
     }
+  }
+
+  std::vector<std::string> NameServer::getComputeNodes() {
+    tdfs::Config& config = tdfs::Config::getInstance();
+
+    ttp2::PeerSessionController::AddressedPacket addressedPacket;
+    ttp2::Packet::Packet packet;
+    ttp2::Packet::tdfs::FloatingNode floatingNode;
+    packet.payload = floatingNode;
+    addressedPacket.packet = packet;
+    addressedPacket.port = config.getNodePort();
+
+    std::vector<std::string> computeNodes = {};
+    std::vector<std::string> nodes = this->serverDiscovery->getDiscoveredAddresses();
+    for (int index = 0; index < nodes.size(); index++) {
+      addressedPacket.ip = nodes.at(index);
+      this->peerSessionController->sendPacket(addressedPacket);
+
+      //TODO: Check that isFloating packet has arrived
+      while (!this->peerSessionController->hasPacket()) {}
+
+      ttp2::Packet::Packet receivedPacket = this->peerSessionController->popReceivedPacket().packet;
+      if (!std::holds_alternative<ttp2::Packet::tdfs::FloatingNode>(receivedPacket.payload)) {
+        logger->log(tablog::ERROR, "Expected FloatingNode packet!");
+        return {};
+      }
+
+      ttp2::Packet::tdfs::FloatingNode floatingNode = std::get<ttp2::Packet::tdfs::FloatingNode>(receivedPacket.payload);
+      if (!floatingNode.isFloating) {
+        computeNodes.emplace_back(nodes.at(index));
+      }
+    }
+    return computeNodes;
   }
 }

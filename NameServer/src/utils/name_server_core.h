@@ -20,6 +20,7 @@ namespace tdfs {
 
       void udpDiscoverySession(std::promise<void> udpInitDone);
       void peerControllerSession(std::promise<void> peerInitDone);
+      std::vector<std::string> getComputeNodes();
   };
 }
 

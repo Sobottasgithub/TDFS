@@ -121,6 +121,14 @@ namespace tdfs {
         } else if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
           ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
           pushSolutionToApiSocket(cd.requestId, packet);
+        } else if (std::holds_alternative<ttp2::Packet::tdfs::FloatingNode>(packet.payload)) {
+          ttp2::Packet::tdfs::FloatingNode floatingNode = std::get<ttp2::Packet::tdfs::FloatingNode>(packet.payload);
+          tdfs::Config& config = tdfs::Config::getInstance();
+          floatingNode.isFloating = config.getIsFloatingNode();
+          packet.payload = floatingNode;
+          addressedPacket.packet = packet;
+          addressedPacket.port = addressedPacket.port-1;
+          this->peerSessionController->sendPacket(addressedPacket);
         }
         logger->log(tablog::DEBUG, "receivedPacket");
       }

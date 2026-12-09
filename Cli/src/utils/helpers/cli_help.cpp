@@ -20,6 +20,12 @@ namespace tdfs::cli {
     CommandHelp cdCommandHelp = {"Change directory", "cd", "[DIRECTORY]"};
     commandHelpCollection.emplace_back(cdCommandHelp);
 
+    CommandHelp copyFromLocalCommandHelp = {"Copy from local", "copyFromLocal", "[CSV FILE PATH]"};
+    commandHelpCollection.emplace_back(copyFromLocalCommandHelp);
+
+    CommandHelp mkdirCommandHelp = {"Make directory", "mkdir", "[DIRECTORY]"};
+    commandHelpCollection.emplace_back(mkdirCommandHelp);
+
     std::cout << generateHeadder("TDFS─Commands", maxLineSize) << std::endl;
     for (int index = 0; index < commandHelpCollection.size(); index++) {
       std::cout << generateCommandHelp(commandHelpCollection.at(index), maxLineSize) << std::flush;

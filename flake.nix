@@ -83,6 +83,22 @@
             cmake --install build --prefix=$out
             cp LICENSE $out/
           '';
+
+          postInstall = ''
+            mkdir -p $out/share/tdfs/compute
+            cp ComputeNode/src/utils/config/default_config.xml $out/share/tdfs/compute/default_config.xml
+            mkdir -p $out/share/tdfs/name
+            cp NameServer/src/utils/config/default_config.xml $out/share/tdfs/name/default_config.xml
+
+            if [ -f $out/bin/NameServer ]; then
+              wrapProgram $out/bin/NameServer \
+                --set TDFS_CONFIG_PATH "$out/share/tdfs/name/default_config.xml"
+            fi
+            if [ -f $out/bin/ComputeNode ]; then
+              wrapProgram $out/bin/ComputeNode \
+                --set TDFS_CONFIG_PATH "$out/share/tdfs/compute/default_config.xml"
+            fi
+          '';
         };
 
     in

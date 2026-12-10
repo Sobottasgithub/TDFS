@@ -35,19 +35,34 @@ namespace tdfs {
     if (indirectDataDirPath.is_absolute()) {
       indirectDataDirPath = indirectDataDirPath.relative_path();
     }
-    std::string snippetPath = (this->rootFilePath / indirectDataDirPath).lexically_normal().string();
+    std::filesystem::path snippetPath = (this->rootFilePath / indirectDataDirPath).lexically_normal();
 
     // INFO: Create file
-    if (!std::filesystem::exists(snippetPath)) {
-      std::ofstream outfile(snippetPath.c_str());
-      if (outfile.is_open()) {
-        outfile.close();
+    if (std::filesystem::exists(this->rootFilePath)) {
+      if (!std::filesystem::exists(snippetPath.parent_path())) {
+        std::error_code errorCode;
+        bool created = std::filesystem::create_directories(snippetPath.parent_path(), errorCode);
+
+        if (!created) {
+          logger->log(tablog::ERROR, "Parent path could not be created");
+          return;
+        }
+      }
+      
+      if (!std::filesystem::exists(snippetPath)) {
+        std::ofstream outfile(snippetPath.c_str());
+        if (outfile.is_open()) {
+          outfile.close();
+        } else {
+          logger->log(tablog::ERROR, "File snippet could not be created!");
+          return;
+        }
       } else {
-        logger->log(tablog::ERROR, "File snippet could not be created!");
+        logger->log(tablog::ERROR, "File already exists!?");
         return;
       }
     } else {
-      logger->log(tablog::ERROR, "File already exists!?");
+      logger->log(tablog::ERROR, "Provided Data dir does not exist");
       return;
     }
 

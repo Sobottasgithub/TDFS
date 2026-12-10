@@ -11,7 +11,7 @@ namespace tdfs {
 
   void Config::configure(std::string configFilePath) {
     std::filesystem::path defaultConfigPath;
-    if (const char* envPath = std::getenv("TDFS_CONFIG_PATH")) {
+    if (const char* envPath = std::getenv("TDFS_NAME_CONFIG_PATH")) {
       defaultConfigPath = std::filesystem::path(envPath);
     } else {
       std::filesystem::path localPath = "default_config.xml";

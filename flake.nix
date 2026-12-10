@@ -92,11 +92,11 @@
 
             if [ -f $out/bin/NameServer ]; then
               wrapProgram $out/bin/NameServer \
-                --set TDFS_CONFIG_PATH "$out/share/tdfs/name/default_config.xml"
+                --set TDFS_NAME_CONFIG_PATH "$out/share/tdfs/name/default_config.xml"
             fi
             if [ -f $out/bin/ComputeNode ]; then
               wrapProgram $out/bin/ComputeNode \
-                --set TDFS_CONFIG_PATH "$out/share/tdfs/compute/default_config.xml"
+                --set TDFS_COMPUTE_CONFIG_PATH "$out/share/tdfs/compute/default_config.xml"
             fi
           '';
         };

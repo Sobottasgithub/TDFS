@@ -98,11 +98,11 @@ namespace tdfs {
   }
 
   std::filesystem::path FileDistributionManager::getUniqueFileName(std::filesystem::path fileName) {
-    std::vector<std::filesystem::path> existingFileNames = this->fileLocationManager.getFileNames();
+    std::vector<std::filesystem::path> existingFileNames = this->fileLocationManager.getFileNames(fileName.parent_path());
 
     bool uniqueNameNotFound = true;
     int fileNameDuplicateExtention = 0;
-    std::filesystem::path newFileName = fileName;
+    std::filesystem::path newFileName = fileName.filename();
     while(uniqueNameNotFound) {
       bool fileNameFound = false;
       for (int index = 0; index < existingFileNames.size(); index++) {
@@ -122,7 +122,8 @@ namespace tdfs {
       }
     }
 
-    return newFileName;
+    std::filesystem::path finalDirPath = (fileName.parent_path() / newFileName).lexically_normal(); 
+    return finalDirPath;
   }
 
   bool FileDistributionManager::mkdir(const std::filesystem::path currentPath, const std::filesystem::path createDirPath) {

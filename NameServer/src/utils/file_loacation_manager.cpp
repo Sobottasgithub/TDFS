@@ -201,17 +201,21 @@ namespace tdfs {
     return false;
   }
 
-  std::vector<std::filesystem::path> FileLocationManager::getFileNames() {
+  std::vector<std::filesystem::path> FileLocationManager::getFileNames(const std::filesystem::path directory) {
     std::vector<std::filesystem::path> fileNames;
 
     if (!this->xmlFile.empty()) {
-      pugi::xml_node fileRoot = this->xmlFile.child("Files");
-      for (pugi::xpath_node filePath : fileRoot) {
+      auto [status, currentNode] = traverseToDir(directory);
+      if (!status) {
+        return {};
+      }
+      for (pugi::xpath_node filePath : currentNode) {
         pugi::xml_node file = filePath.node();
         std::string fileXmlName = file.name();
         if (!fileXmlName.compare("File")) {
           pugi::xml_attribute nameAttribute = file.attribute("name");
           if (nameAttribute) {
+            std::string test = nameAttribute.as_string();
             fileNames.emplace_back(nameAttribute.as_string());
           }
         }

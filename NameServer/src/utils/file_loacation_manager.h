@@ -19,7 +19,7 @@ namespace tdfs {
       bool createReplication(const std::string fileName, const unsigned int id,
                              const std::filesystem::path snippetStoragePath,
                              const std::string storageNodeIpv4);
-      std::vector<std::filesystem::path> getFileNames();
+      std::vector<std::filesystem::path> getFileNames(const std::filesystem::path directory);
       std::tuple<bool, std::vector<std::string>> ls(std::filesystem::path path);
       bool mkdir(const std::filesystem::path dirPath);
       bool isExistingDir(const std::filesystem::path dirPath);

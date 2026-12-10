@@ -102,21 +102,21 @@ namespace tdfs {
 
     bool uniqueNameNotFound = true;
     int fileNameDuplicateExtention = 0;
-    std::filesystem::path newFileName = fileName.filename();
+    const std::filesystem::path originalFileName = fileName.filename();
+    std::filesystem::path newFileName = originalFileName;
     while(uniqueNameNotFound) {
       bool fileNameFound = false;
       for (int index = 0; index < existingFileNames.size(); index++) {
-        if (!existingFileNames.at(index).compare(newFileName))  {
+        if (!existingFileNames.at(index).compare(newFileName.string()))  {
           fileNameFound = true;
         }
       }
 
       if (fileNameFound) {
         fileNameDuplicateExtention++;
-        newFileName = fileName.parent_path().string() + "/" + 
-                      fileName.stem().string() +
+        newFileName = originalFileName.stem().string() +
                       "(" + std::to_string(fileNameDuplicateExtention) + ")" +
-                      fileName.extension().string();
+                      originalFileName.extension().string();
       } else {
         uniqueNameNotFound = false;
       }

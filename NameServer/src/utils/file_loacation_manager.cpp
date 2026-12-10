@@ -215,7 +215,6 @@ namespace tdfs {
         if (!fileXmlName.compare("File")) {
           pugi::xml_attribute nameAttribute = file.attribute("name");
           if (nameAttribute) {
-            std::string test = nameAttribute.as_string();
             fileNames.emplace_back(nameAttribute.as_string());
           }
         }

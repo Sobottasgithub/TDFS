@@ -126,6 +126,18 @@ namespace tdfs {
           ttp2::Packet::Packet packet = serverSessionController->popRequest();
           this->logger->log(tablog::DEBUG, "Received packet id: " + std::to_string(packet.id));
 
+          if (std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload)) {
+            {
+              std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
+              ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
+
+              std::filesystem::path copyFromLocalPath(copyFromLocal.filePath);
+              std::filesystem::path realPath = (*sharedSessionVariables->currentDir / copyFromLocalPath).lexically_normal();
+              copyFromLocal.filePath = realPath; 
+              packet.payload = copyFromLocal;
+            }
+          }
+
           if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)) {
             {
               std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);

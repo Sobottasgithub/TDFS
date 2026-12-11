@@ -90,13 +90,17 @@
             ls -la $out/bin
 
             if [ -f "$out/bin/name-server" ]; then
+              mkdir -p $out/bin/name/
+              cp $src/NameServer/src/utils/config/default_config.xml $out/bin/name/default_config.xml
               wrapProgram "$out/bin/name-server" \
-                --set TDFS_NAME_CONFIG_PATH "$out/name/default_config.xml"
+                --set TDFS_NAME_CONFIG_PATH "$out/bin/name/default_config.xml"
             fi
 
             if [ -f "$out/bin/compute-node" ]; then
+              mkdir -p $out/bin/compute/
+              cp $src/NameServer/src/utils/config/default_config.xml $out/bin/name/default_config.xml
               wrapProgram "$out/bin/compute-node" \
-                --set TDFS_COMPUTE_CONFIG_PATH "$out/compute/default_config.xml"
+                --set TDFS_COMPUTE_CONFIG_PATH "$out/bin/compute/default_config.xml"
             fi
           '';
         };

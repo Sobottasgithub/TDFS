@@ -24,7 +24,7 @@ namespace tdfs {
 
     pugi::xml_parse_result result = defaultConfigDocument.load_file(defaultConfigPath.c_str());
     if (!result) {
-      throw std::invalid_argument("Error while loading default config");
+      throw std::invalid_argument("Error while loading default config " + defaultConfigPath.string());
     }
 
     std::filesystem::path userConfigFilePath = getTdfsConfigDir() / "config.xml";

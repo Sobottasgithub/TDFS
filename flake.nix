@@ -38,6 +38,7 @@
       commonDeps = with pkgs; [
         cmake
         makeWrapper
+        makeBinaryWrapper
         gcc
         gnumake
         libtablog
@@ -85,20 +86,16 @@
             cp LICENSE $out/
           '';
 
-          postInstall = ''
-            mkdir -p $out/compute
-            cp $src/ComputeNode/src/utils/config/default_config.xml $out/compute/default_config.xml
+          postFixup = ''
+            ls -la $out/bin
 
-            mkdir -p $out/name
-            cp $src/NameServer/src/utils/config/default_config.xml $out/name/default_config.xml
-
-            if [ -f $out/bin/name-server ]; then
-              wrapProgram $out/bin/name-server \
+            if [ -f "$out/bin/name-server" ]; then
+              wrapProgram "$out/bin/name-server" \
                 --set TDFS_NAME_CONFIG_PATH "$out/name/default_config.xml"
             fi
 
-            if [ -f $out/bin/compute-node ]; then
-              wrapProgram $out/bin/compute-node \
+            if [ -f "$out/bin/compute-node" ]; then
+              wrapProgram "$out/bin/compute-node" \
                 --set TDFS_COMPUTE_CONFIG_PATH "$out/compute/default_config.xml"
             fi
           '';

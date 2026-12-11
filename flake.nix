@@ -86,18 +86,20 @@
           '';
 
           postInstall = ''
-            mkdir -p $out/share/tdfs/compute
-            cp ComputeNode/src/utils/config/default_config.xml $out/share/tdfs/compute/default_config.xml
-            mkdir -p $out/share/tdfs/name
-            cp NameServer/src/utils/config/default_config.xml $out/share/tdfs/name/default_config.xml
+            mkdir -p $out/compute
+            cp $src/ComputeNode/src/utils/config/default_config.xml $out/compute/default_config.xml
 
-            if [ -f $out/bin/NameServer ]; then
-              wrapProgram $out/bin/NameServer \
-                --set TDFS_NAME_CONFIG_PATH "$out/share/tdfs/name/default_config.xml"
+            mkdir -p $out/name
+            cp $src/NameServer/src/utils/config/default_config.xml $out/name/default_config.xml
+
+            if [ -f $out/bin/name-server ]; then
+              wrapProgram $out/bin/name-server \
+                --set TDFS_NAME_CONFIG_PATH "$out/name/default_config.xml"
             fi
-            if [ -f $out/bin/ComputeNode ]; then
-              wrapProgram $out/bin/ComputeNode \
-                --set TDFS_COMPUTE_CONFIG_PATH "$out/share/tdfs/compute/default_config.xml"
+
+            if [ -f $out/bin/compute-node ]; then
+              wrapProgram $out/bin/compute-node \
+                --set TDFS_COMPUTE_CONFIG_PATH "$out/compute/default_config.xml"
             fi
           '';
         };

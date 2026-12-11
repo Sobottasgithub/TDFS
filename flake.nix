@@ -37,6 +37,7 @@
 
       commonDeps = with pkgs; [
         cmake
+        makeWrapper
         gcc
         gnumake
         libtablog

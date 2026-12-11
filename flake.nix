@@ -98,7 +98,7 @@
 
             if [ -f "$out/bin/compute-node" ]; then
               mkdir -p $out/bin/compute/
-              cp $src/NameServer/src/utils/config/default_config.xml $out/bin/name/default_config.xml
+              cp $src/ComputeNode/src/utils/config/default_config.xml $out/bin/compute/default_config.xml
               wrapProgram "$out/bin/compute-node" \
                 --set TDFS_COMPUTE_CONFIG_PATH "$out/bin/compute/default_config.xml"
             fi

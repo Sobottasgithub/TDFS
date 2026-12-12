@@ -138,10 +138,31 @@ namespace tdfs {
       addressedPacket.ip = nodes.at(index);
       this->peerSessionController->sendPacket(addressedPacket);
 
-      //TODO: Check that isFloating packet has arrived
+      // INFO: Wait for at least one packet
       while (!this->peerSessionController->hasPacket()) {}
 
-      ttp2::Packet::Packet receivedPacket = this->peerSessionController->popReceivedPacket().packet;
+      ttp2::Packet::Packet receivedPacket;
+      bool hasFloatingPacketResponse = false;
+      int lastPeekedPacketIndex = 0;
+      while (!hasFloatingPacketResponse) {
+        // INFO: Check if all received Packets have already been checked
+        int receivedQueueSize = this->peerSessionController->receiveQueueSize();
+        if (receivedQueueSize > lastPeekedPacketIndex) {
+          for (int index = lastPeekedPacketIndex; index < receivedQueueSize; index++) {
+            ttp2::PeerSessionController::PacketInfo packetInfo = this->peerSessionController->peekReceivedQueue(index);
+            // INFO: Check if packet is from correct node
+            if (!packetInfo.ip.compare(addressedPacket.ip) && packetInfo.port-1 == addressedPacket.port) {
+              if (std::holds_alternative<ttp2::Packet::tdfs::FloatingNode>(packetInfo.payloadType)) {
+                receivedPacket = this->peerSessionController->popReceivedPacket(index).packet;
+                hasFloatingPacketResponse = true;
+                continue;
+              }
+            }
+            lastPeekedPacketIndex++;
+          }
+        }
+      }
+
       if (!std::holds_alternative<ttp2::Packet::tdfs::FloatingNode>(receivedPacket.payload)) {
         logger->log(tablog::ERROR, "Expected FloatingNode packet!");
         return {};

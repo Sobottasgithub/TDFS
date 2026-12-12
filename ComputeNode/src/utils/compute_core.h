@@ -34,6 +34,7 @@ namespace tdfs {
 
       std::condition_variable apiRequestConditionalVariable;
       std::mutex apiRequestMutex;
+      std::condition_variable nameResponseConditionalVariable;
       std::vector<ttp2::Packet::Packet> apiRequests = {};
 
       std::mutex apiSolutionMutex;

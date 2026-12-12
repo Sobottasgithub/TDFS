@@ -184,8 +184,10 @@ namespace tdfs {
   }
 
   void ComputeCore::pushSolutionToApiSocket(const int socket, ttp2::Packet::Packet packet) {
-    std::lock_guard<std::mutex> lock(this->apiSolutionMutex);
-    this->apiSolutionMap[socket].emplace_back(packet);
+    {
+      std::lock_guard<std::mutex> lock(this->apiSolutionMutex);
+      this->apiSolutionMap[socket].emplace_back(packet);
+    }
   }
 
   ttp2::Packet::Packet ComputeCore::getSolutionFromApiSocket(const int socket) {
@@ -206,7 +208,15 @@ namespace tdfs {
   }
 
   bool ComputeCore::hasApiSocketSolution(const int socket) {
-    std::lock_guard<std::mutex> lock(this->apiSolutionMutex);
+    std::unique_lock<std::mutex> lock(this->apiSolutionMutex);
+    nameResponseConditionalVariable.wait(lock, [this, socket] {
+      return this->apiSolutionMap[socket].size() > 0 || !this->peerSessionController->isConnected();
+    });
+
+    if (!this->peerSessionController->isConnected()) {
+      return false;
+    }
+
     if (this->apiSolutionMap[socket].size() > 0) {
       return true;
     }

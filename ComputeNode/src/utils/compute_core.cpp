@@ -2,6 +2,7 @@
 
 #include "config/config.h"
 
+#include <mutex>
 #include <network_helpers.h>
 #include <packet_types.h>
 #include <client_discovery.h>
@@ -139,13 +140,21 @@ namespace tdfs {
     tdfs::Config& config = tdfs::Config::getInstance();
     while (this->peerSessionController->isConnected()) {
       {
+        std::unique_lock<std::mutex> lock(apiRequestMutex);
+        apiRequestConditionalVariable.wait(lock, [this] {
+          return !this->apiRequests.empty() || !this->peerSessionController->isConnected();
+        });
+
+        if (!this->peerSessionController->isConnected()) {
+          break;
+        }
+
         std::vector<std::string> discoveredNameServers = this->clientDiscovery->getDiscoveredAddresses();
         const int nameServerPort = config.getNameServerPort();
         if (discoveredNameServers.size() > 0) {
           const std::string nameServerIp = discoveredNameServers.at(0);
           {
-            std::lock_guard<std::mutex> lock(apiRequestMutex);
-            while (!apiRequests.empty()) {
+            while (!this->apiRequests.empty()) {
               ttp2::Packet::Packet currentPacket = apiRequests.at(0);
               apiRequests.erase(apiRequests.begin());
 
@@ -162,8 +171,11 @@ namespace tdfs {
   }
 
   void ComputeCore::pushApiRequest(ttp2::Packet::Packet packet) {
-    std::lock_guard<std::mutex> lock(apiRequestMutex);
-    apiRequests.emplace_back(packet);
+    {
+      std::lock_guard<std::mutex> lock(apiRequestMutex);
+      apiRequests.emplace_back(packet);
+    }
+    apiRequestConditionalVariable.notify_one();
   }
 
   void ComputeCore::registerApiSocket(const int socket) {

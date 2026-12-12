@@ -8,6 +8,7 @@
 #include <map>
 #include <packet_types.h>
 #include <peer_session_controller.h>
+#include <condition_variable>
 
 #include <tablog.h>
 
@@ -31,6 +32,7 @@ namespace tdfs {
       std::shared_ptr<tud::ClientDiscovery> clientDiscovery;
       std::shared_ptr<ttp2::PeerSessionController> peerSessionController;
 
+      std::condition_variable apiRequestConditionalVariable;
       std::mutex apiRequestMutex;
       std::vector<ttp2::Packet::Packet> apiRequests = {};
 

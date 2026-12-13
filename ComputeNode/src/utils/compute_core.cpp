@@ -53,19 +53,19 @@ namespace tdfs {
 
     // DEBUG ONLY
     // WARNING: REMOVE LATER
-    logger->log(tablog::INFO, "~~ Discovered Addresses ~~");
-    std::vector<std::string> discoveredAddresses;
-    while(true) {
-      std::vector<std::string> newDiscoveries = clientDiscovery->getDiscoveredAddresses();
-      for (int index = 0; index < newDiscoveries.size(); index++) {
-        if(std::find(discoveredAddresses.begin(), discoveredAddresses.end(), newDiscoveries[index]) == discoveredAddresses.end()) {
-          logger->log(tablog::INFO, "--> " + newDiscoveries[index]);
-          discoveredAddresses.push_back(newDiscoveries[index]);
-        }
-      }
+    // logger->log(tablog::INFO, "~~ Discovered Addresses ~~");
+    // std::vector<std::string> discoveredAddresses;
+    // while(true) {
+    //   std::vector<std::string> newDiscoveries = clientDiscovery->getDiscoveredAddresses();
+    //   for (int index = 0; index < newDiscoveries.size(); index++) {
+    //     if(std::find(discoveredAddresses.begin(), discoveredAddresses.end(), newDiscoveries[index]) == discoveredAddresses.end()) {
+    //       logger->log(tablog::INFO, "--> " + newDiscoveries[index]);
+    //       discoveredAddresses.push_back(newDiscoveries[index]);
+    //     }
+    //   }
       
-      std::this_thread::yield();
-    }
+    //   std::this_thread::yield();
+    // }
 
     if (clientDiscoveryThread.joinable()) {
       clientDiscoveryThread.join();

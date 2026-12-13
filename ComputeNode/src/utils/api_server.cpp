@@ -25,8 +25,8 @@ namespace tdfs {
     this->computeCore = computeCore;
 
     if (!ttp2::helpers::isValidInterface(interface)) {
-        this->logger->log(tablog::ERROR, "Please provide a correct interface");
-        return;
+      this->logger->log(tablog::ERROR, "Please provide a correct interface");
+      return;
     }
 
     std::string ip = ttp2::helpers::getLocalIpAddress(interface);
@@ -37,8 +37,8 @@ namespace tdfs {
 
     int serverSocket = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0);
     if(bind(serverSocket, (struct sockaddr *)&serverAddress, sizeof(serverAddress)) < 0) {
-        this->logger->log(tablog::ERROR, "Bind failed!");
-        return;
+      this->logger->log(tablog::ERROR, "Bind failed!");
+      return;
     }
 
     // Create epoll
@@ -76,45 +76,45 @@ namespace tdfs {
   }
   
   void ApiServer::clientManager(int serverSocket, int clientSocket) {
-      auto serverSessionController = std::make_shared<ttp2::ServerSessionController>(serverSocket, clientSocket);
+    auto serverSessionController = std::make_shared<ttp2::ServerSessionController>(serverSocket, clientSocket);
 
-      std::thread networkingSession([serverSessionController]() {
-          serverSessionController->networkingSession();
-      });
+    std::thread networkingSession([serverSessionController]() {
+        serverSessionController->networkingSession();
+    });
 
-      this->computeCore->registerApiSocket(clientSocket);
+    this->computeCore->registerApiSocket(clientSocket);
 
-      std::shared_ptr<std::filesystem::path> currentDir = std::make_shared<std::filesystem::path>(std::filesystem::path("/"));
+    std::shared_ptr<std::filesystem::path> currentDir = std::make_shared<std::filesystem::path>(std::filesystem::path("/"));
 
-      // INFO: The variables are not private because they are unique for every client.
-      std::shared_ptr<SharedSessionVariables> sharedSessionVariables = std::make_shared<SharedSessionVariables>();
-      sharedSessionVariables->serverSessionController = serverSessionController;
-      sharedSessionVariables->clientSocket = clientSocket;
-      sharedSessionVariables->currentDir = currentDir;
-      
-      std::thread sendRequestSessionThread([this, sharedSessionVariables]() {
-        sendRequestSession(sharedSessionVariables);
-      });
+    // INFO: The variables are not private because they are unique for every client.
+    std::shared_ptr<SharedSessionVariables> sharedSessionVariables = std::make_shared<SharedSessionVariables>();
+    sharedSessionVariables->serverSessionController = serverSessionController;
+    sharedSessionVariables->clientSocket = clientSocket;
+    sharedSessionVariables->currentDir = currentDir;
+    
+    std::thread sendRequestSessionThread([this, sharedSessionVariables]() {
+      sendRequestSession(sharedSessionVariables);
+    });
 
-      std::thread returnSolutionSessionThread([this, sharedSessionVariables]() {
-        returnSolutionSession(sharedSessionVariables);
-      });
+    std::thread returnSolutionSessionThread([this, sharedSessionVariables]() {
+      returnSolutionSession(sharedSessionVariables);
+    });
 
-      if (sendRequestSessionThread.joinable()) {
-        sendRequestSessionThread.join();
-      }
+    if (sendRequestSessionThread.joinable()) {
+      sendRequestSessionThread.join();
+    }
 
-      if (returnSolutionSessionThread.joinable()) {
-        returnSolutionSessionThread.join();   
-      }
-  
-      if (networkingSession.joinable()) {
-        networkingSession.join();
-      }
+    if (returnSolutionSessionThread.joinable()) {
+      returnSolutionSessionThread.join();   
+    }
 
-      this->logger->log(tablog::INFO, "Terminated!");
+    if (networkingSession.joinable()) {
+      networkingSession.join();
+    }
 
-      this->computeCore->removeRegisteredApiSocket(clientSocket);
+    this->logger->log(tablog::INFO, "Terminated!");
+
+    this->computeCore->removeRegisteredApiSocket(clientSocket);
   }
 
   void ApiServer::sendRequestSession(std::shared_ptr<SharedSessionVariables> sharedSessionVariables) {

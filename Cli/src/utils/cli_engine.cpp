@@ -16,7 +16,7 @@
 namespace tdfs::cli {
   CliEngine::CliEngine() {
     displayWelcomeMessage();
-    createCurrentPrompt("/");
+    createCurrentPrompt("");
 
     CliHelp cliHelp;
 
@@ -116,6 +116,7 @@ namespace tdfs::cli {
         connectToTdfs();
       } else if (!option.compare("3")) {
         this->apiClient.disconnect();
+        createCurrentPrompt("");
       } else {
         std::cout << "Unknown action!" << std::endl;
       }
@@ -123,6 +124,7 @@ namespace tdfs::cli {
     }
     try {
       connectToTdfs();
+      createCurrentPrompt("/");
     } catch (const std::runtime_error& runtimeError) {
       std::cout << "\033[45;101m ERROR: \033[0m connection failed" << std::endl;
     }
@@ -142,6 +144,11 @@ namespace tdfs::cli {
   }
 
   void CliEngine::createCurrentPrompt(const std::string path) {
+    if (path.size() == 0) {
+      this->currentPrompt = basePrompt + " 🔌" + "> ";
+      return;
+    }
+
     this->currentPrompt = basePrompt + " \033[32m" + path + "\033[0m> ";
   }
 

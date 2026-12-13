@@ -188,6 +188,7 @@ namespace tdfs {
       std::lock_guard<std::mutex> lock(this->apiSolutionMutex);
       this->apiSolutionMap[socket].emplace_back(packet);
     }
+    nameResponseConditionalVariable.notify_all();
   }
 
   ttp2::Packet::Packet ComputeCore::getSolutionFromApiSocket(const int socket) {

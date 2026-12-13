@@ -107,32 +107,30 @@ namespace tdfs {
 
   void ComputeCore::handleNameServerResponseSession() {
     while (this->peerSessionController->isConnected()) {
-      if (peerSessionController->hasPacket()) {
-        ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
-        ttp2::Packet::Packet packet = addressedPacket.packet;
-        if (std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload)) {
-          ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
-          this->fileManager->storeFile(copyFromLocal);
-        } else if (std::holds_alternative<ttp2::Packet::tdfs::LsSolution>(packet.payload)) {
-          ttp2::Packet::tdfs::LsSolution lsSolution = std::get<ttp2::Packet::tdfs::LsSolution>(packet.payload);
-          pushSolutionToApiSocket(lsSolution.requestId, packet);
-        } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
-          ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
-          pushSolutionToApiSocket(mkdir.requestId, packet);
-        } else if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
-          ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
-          pushSolutionToApiSocket(cd.requestId, packet);
-        } else if (std::holds_alternative<ttp2::Packet::tdfs::FloatingNode>(packet.payload)) {
-          ttp2::Packet::tdfs::FloatingNode floatingNode = std::get<ttp2::Packet::tdfs::FloatingNode>(packet.payload);
-          tdfs::Config& config = tdfs::Config::getInstance();
-          floatingNode.isFloating = config.getIsFloatingNode();
-          packet.payload = floatingNode;
-          addressedPacket.packet = packet;
-          addressedPacket.port = addressedPacket.port-1;
-          this->peerSessionController->sendPacket(addressedPacket);
-        }
-        logger->log(tablog::DEBUG, "receivedPacket");
+      ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
+      ttp2::Packet::Packet packet = addressedPacket.packet;
+      if (std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload)) {
+        ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
+        this->fileManager->storeFile(copyFromLocal);
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::LsSolution>(packet.payload)) {
+        ttp2::Packet::tdfs::LsSolution lsSolution = std::get<ttp2::Packet::tdfs::LsSolution>(packet.payload);
+        pushSolutionToApiSocket(lsSolution.requestId, packet);
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
+        ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
+        pushSolutionToApiSocket(mkdir.requestId, packet);
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
+        ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
+        pushSolutionToApiSocket(cd.requestId, packet);
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::FloatingNode>(packet.payload)) {
+        ttp2::Packet::tdfs::FloatingNode floatingNode = std::get<ttp2::Packet::tdfs::FloatingNode>(packet.payload);
+        tdfs::Config& config = tdfs::Config::getInstance();
+        floatingNode.isFloating = config.getIsFloatingNode();
+        packet.payload = floatingNode;
+        addressedPacket.packet = packet;
+        addressedPacket.port = addressedPacket.port-1;
+        this->peerSessionController->sendPacket(addressedPacket);
       }
+      logger->log(tablog::DEBUG, "receivedPacket");
     }
   }
 

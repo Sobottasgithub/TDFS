@@ -38,7 +38,6 @@ namespace tdfs {
     peerInitFuture.wait();
     FileDistributionManager fileDistributionManager(this->peerSessionController);
 
-    // TODO: Refactor later!!!!
     while (this->peerSessionController->isConnected()) {
       ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
       ttp2::Packet::Packet packet = addressedPacket.packet;

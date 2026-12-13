@@ -26,6 +26,8 @@ namespace tdfs {
       bool hasApiSocketSolution(const int socket);
       void removeRegisteredApiSocket(const int socket);
 
+      void triggerCliNameServerResponseSession();
+
     private:
       std::shared_ptr<tablog::Tablog> logger;
       std::shared_ptr<FileManager> fileManager;
@@ -38,6 +40,7 @@ namespace tdfs {
       std::vector<ttp2::Packet::Packet> apiRequests = {};
 
       std::mutex apiSolutionMutex;
+      bool isApiSolutionTriggered = false;
       std::map<int, std::vector<ttp2::Packet::Packet>> apiSolutionMap;
 
       void udpDiscoverySession();

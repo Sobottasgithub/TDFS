@@ -65,7 +65,7 @@ namespace tdfs {
       for (int index = 0; index < epollRequestCount; ++index) {
         if (events[index].data.fd == serverSocket) {
           int clientSocket = accept4(serverSocket, nullptr, nullptr, SOCK_NONBLOCK);
-          this->logger->log(tablog::INFO, "New clientSocket: " + std::to_string(clientSocket));
+          this->logger->log(tablog::INFO, "New cli socket: " + std::to_string(clientSocket));
 
           clientConnections.push_back(std::thread([this, serverSocket, clientSocket]() {
             this->clientManager(serverSocket, clientSocket);
@@ -104,6 +104,9 @@ namespace tdfs {
       sendRequestSessionThread.join();
     }
 
+    // INFO: Trigger returnSolutionSession signal to check connection
+    this->computeCore->triggerCliNameServerResponseSession();
+
     if (returnSolutionSessionThread.joinable()) {
       returnSolutionSessionThread.join();   
     }
@@ -112,7 +115,7 @@ namespace tdfs {
       networkingSession.join();
     }
 
-    this->logger->log(tablog::INFO, "Terminated!");
+    this->logger->log(tablog::INFO, "Terminated cli socket: " + std::to_string(clientSocket));
 
     this->computeCore->removeRegisteredApiSocket(clientSocket);
   }
@@ -123,6 +126,9 @@ namespace tdfs {
     
     while (serverSessionController->isConnected()) {
       ttp2::Packet::Packet packet = serverSessionController->popRequest();
+      if (!serverSessionController->isConnected()) {
+        return;
+      }
       this->logger->log(tablog::DEBUG, "Received packet id: " + std::to_string(packet.id));
 
       if (std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload)) {
@@ -186,21 +192,26 @@ namespace tdfs {
     int clientSocket = sharedSessionVariables->clientSocket;
 
     while (serverSessionController->isConnected()) {
+      if (!serverSessionController->isConnected()) {
+        return;
+      }
+
       if (this->computeCore->hasApiSocketSolution(clientSocket)) {
-        while(this->computeCore->hasApiSocketSolution(clientSocket)) {
-          ttp2::Packet::Packet packet = this->computeCore->getSolutionFromApiSocket(clientSocket);
-          
-          if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
-            {
-              std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
-              ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
-              if (cd.status) {
-                sharedSessionVariables->currentDir = std::make_shared<std::filesystem::path>(cd.currentDirPath);
-              }
+        if (!serverSessionController->isConnected()) {
+          return;
+        }
+        ttp2::Packet::Packet packet = this->computeCore->getSolutionFromApiSocket(clientSocket);
+        
+        if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
+          {
+            std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
+            ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
+            if (cd.status) {
+              sharedSessionVariables->currentDir = std::make_shared<std::filesystem::path>(cd.currentDirPath);
             }
           }
-          serverSessionController->pushResponse(packet);
         }
+        serverSessionController->pushResponse(packet);
       }
     }
   }

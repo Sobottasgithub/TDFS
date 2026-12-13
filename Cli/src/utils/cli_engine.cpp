@@ -35,7 +35,7 @@ namespace tdfs::cli {
       if (!stringQuery.compare("h")) {
         cliHelp.displayHelp();
       } else if (!stringQuery.compare("q")) {
-        // TODO: disconnect from tdfs server
+        this->apiClient.disconnect();
         queryCycle = false;
         std::cout << "terminated" << std::endl;
       } else if (!stringQuery.compare("c")) {

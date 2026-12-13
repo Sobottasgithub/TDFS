@@ -209,8 +209,15 @@ namespace tdfs {
   bool ComputeCore::hasApiSocketSolution(const int socket) {
     std::unique_lock<std::mutex> lock(this->apiSolutionMutex);
     nameResponseConditionalVariable.wait(lock, [this, socket] {
-      return this->apiSolutionMap[socket].size() > 0 || !this->peerSessionController->isConnected();
+      return this->apiSolutionMap[socket].size() > 0 
+             || !this->peerSessionController->isConnected()
+             || this->isApiSolutionTriggered;
     });
+
+    if (this->isApiSolutionTriggered) {
+      this->isApiSolutionTriggered = false;
+      return false;
+    }
 
     if (!this->peerSessionController->isConnected()) {
       return false;
@@ -225,5 +232,13 @@ namespace tdfs {
   void ComputeCore::removeRegisteredApiSocket(const int socket) {
     std::lock_guard<std::mutex> lock(this->apiSolutionMutex);
     this->apiSolutionMap.erase(socket);
+  }
+
+  void ComputeCore::triggerCliNameServerResponseSession() {
+    {
+      std::lock_guard<std::mutex> lock(this->apiSolutionMutex);
+      this->isApiSolutionTriggered = true;
+    }
+    nameResponseConditionalVariable.notify_all();
   }
 }

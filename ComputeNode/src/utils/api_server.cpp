@@ -58,20 +58,20 @@ namespace tdfs {
     listen(serverSocket, 5);
     std::vector<std::thread> clientConnections;
     while (true) {
-        const int MAX_EVENTS = 10;
-        struct epoll_event events[MAX_EVENTS];
-        int epollRequestCount = epoll_wait(epollFd, events, MAX_EVENTS, -1);
-        
-        for (int index = 0; index < epollRequestCount; ++index) {
-            if (events[index].data.fd == serverSocket) {
-                int clientSocket = accept4(serverSocket, nullptr, nullptr, SOCK_NONBLOCK);
-                this->logger->log(tablog::INFO, "New clientSocket: " + std::to_string(clientSocket));
+      const int MAX_EVENTS = 10;
+      struct epoll_event events[MAX_EVENTS];
+      int epollRequestCount = epoll_wait(epollFd, events, MAX_EVENTS, -1);
+    
+      for (int index = 0; index < epollRequestCount; ++index) {
+        if (events[index].data.fd == serverSocket) {
+          int clientSocket = accept4(serverSocket, nullptr, nullptr, SOCK_NONBLOCK);
+          this->logger->log(tablog::INFO, "New clientSocket: " + std::to_string(clientSocket));
 
-                clientConnections.push_back(std::thread([this, serverSocket, clientSocket]() {
-                    this->clientManager(serverSocket, clientSocket);
-                }));
-            }
+          clientConnections.push_back(std::thread([this, serverSocket, clientSocket]() {
+            this->clientManager(serverSocket, clientSocket);
+          }));
         }
+      }
     }
   }
   
@@ -122,66 +122,62 @@ namespace tdfs {
     int clientSocket = sharedSessionVariables->clientSocket;
     
     while (serverSessionController->isConnected()) {
-        if (serverSessionController->hasRequest()) {
-          ttp2::Packet::Packet packet = serverSessionController->popRequest();
-          this->logger->log(tablog::DEBUG, "Received packet id: " + std::to_string(packet.id));
+      ttp2::Packet::Packet packet = serverSessionController->popRequest();
+      this->logger->log(tablog::DEBUG, "Received packet id: " + std::to_string(packet.id));
 
-          if (std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload)) {
-            {
-              std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
-              ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
+      if (std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload)) {
+        {
+          std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
+          ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
 
-              std::filesystem::path copyFromLocalPath(copyFromLocal.filePath);
-              std::filesystem::path realPath = (*sharedSessionVariables->currentDir / copyFromLocalPath).lexically_normal();
-              copyFromLocal.filePath = realPath; 
-              packet.payload = copyFromLocal;
-            }
-          }
-
-          if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)) {
-            {
-              std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
-              ttp2::Packet::tdfs::Ls ls = std::get<ttp2::Packet::tdfs::Ls>(packet.payload);
-              ls.requestId = clientSocket;
-              if (ls.directory.size() == 0) {
-                ls.directory = sharedSessionVariables->currentDir->string();
-              } else {
-                std::filesystem::path directory = (*sharedSessionVariables->currentDir / std::filesystem::path(ls.directory)).lexically_normal();
-                if (!directory.has_filename() && directory.has_parent_path() && directory.parent_path() != directory) {
-                  directory = directory.parent_path();
-                }
-
-                ls.directory = directory;
-                logger->log(tablog::DEBUG, "lsDir: " + ls.directory);
-              }
-              packet.payload = ls;
-            }
-          }
-
-          if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
-            {
-              std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
-              ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
-              mkdir.requestId = clientSocket;
-              mkdir.currentDirPath = sharedSessionVariables->currentDir->string();
-              packet.payload = mkdir;
-            }
-          }
-
-          if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
-            {
-              std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
-              ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
-              cd.requestId = clientSocket;
-              cd.currentDirPath = sharedSessionVariables->currentDir->string();
-              packet.payload = cd;
-            }
-          }
-
-          this->computeCore->pushApiRequest(packet);
-        } else {
-          std::this_thread::yield();
+          std::filesystem::path copyFromLocalPath(copyFromLocal.filePath);
+          std::filesystem::path realPath = (*sharedSessionVariables->currentDir / copyFromLocalPath).lexically_normal();
+          copyFromLocal.filePath = realPath; 
+          packet.payload = copyFromLocal;
         }
+      }
+
+      if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)) {
+        {
+          std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
+          ttp2::Packet::tdfs::Ls ls = std::get<ttp2::Packet::tdfs::Ls>(packet.payload);
+          ls.requestId = clientSocket;
+          if (ls.directory.size() == 0) {
+            ls.directory = sharedSessionVariables->currentDir->string();
+          } else {
+            std::filesystem::path directory = (*sharedSessionVariables->currentDir / std::filesystem::path(ls.directory)).lexically_normal();
+            if (!directory.has_filename() && directory.has_parent_path() && directory.parent_path() != directory) {
+              directory = directory.parent_path();
+            }
+
+            ls.directory = directory;
+            logger->log(tablog::DEBUG, "lsDir: " + ls.directory);
+          }
+          packet.payload = ls;
+        }
+      }
+
+      if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
+        {
+          std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
+          ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
+          mkdir.requestId = clientSocket;
+          mkdir.currentDirPath = sharedSessionVariables->currentDir->string();
+          packet.payload = mkdir;
+        }
+      }
+
+      if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
+        {
+          std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
+          ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
+          cd.requestId = clientSocket;
+          cd.currentDirPath = sharedSessionVariables->currentDir->string();
+          packet.payload = cd;
+        }
+      }
+
+      this->computeCore->pushApiRequest(packet);
     }
   }
 

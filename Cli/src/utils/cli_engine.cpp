@@ -147,7 +147,11 @@ namespace tdfs::cli {
 
   void CliEngine::createCurrentPrompt(const std::string path) {
     if (path.size() == 0) {
-      this->currentPrompt = basePrompt + " 🔌" + "> ";
+      if (this->displayUnicode) {
+        this->currentPrompt = basePrompt + " 🔌" + "> ";
+      } else {
+        this->currentPrompt = basePrompt + " \033[91m!\033[0m" + "> ";
+      }
       return;
     }
 

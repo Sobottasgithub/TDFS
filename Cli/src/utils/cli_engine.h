@@ -7,11 +7,12 @@ namespace tdfs {
   namespace cli {
     class CliEngine {
       public:
-        CliEngine();
+        CliEngine(bool displayUnicode = true);
 
       private:
         const std::string basePrompt = "\033[45;97;1m TDFS \033[0m";
         std::string currentPrompt = basePrompt;
+        bool displayUnicode = true;
         
         ApiClient apiClient;
 

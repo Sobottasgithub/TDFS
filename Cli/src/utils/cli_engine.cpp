@@ -14,9 +14,10 @@
 #include "helpers/cli_help.h"
 
 namespace tdfs::cli {
-  CliEngine::CliEngine() {
+  CliEngine::CliEngine(bool displayUnicode) {
     displayWelcomeMessage();
     createCurrentPrompt("");
+    this->displayUnicode = displayUnicode;
 
     CliHelp cliHelp;
 

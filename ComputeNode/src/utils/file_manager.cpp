@@ -84,4 +84,27 @@ namespace tdfs {
       logger->log(tablog::ERROR, "Failed to close file!");
     }
   }
+
+  void FileManager::createDirectory(std::filesystem::path newDirPath) {
+    if (newDirPath.is_absolute()) {
+      newDirPath = newDirPath.relative_path();
+    }
+    std::filesystem::path dirPath = (this->rootFilePath / newDirPath).lexically_normal();
+
+    if (std::filesystem::exists(this->rootFilePath)) {
+      if (!std::filesystem::exists(dirPath)) {
+        std::error_code errorCode;
+        logger->log(tablog::DEBUG, "Create dir: " + dirPath.string());
+        bool created = std::filesystem::create_directories(dirPath, errorCode);
+
+        if (!created) {
+          logger->log(tablog::ERROR, "Dir could not be created");
+          return;
+        }
+      }
+    } else {
+      logger->log(tablog::ERROR, "Root path does not exist");
+      return;
+    }
+  }
 }

@@ -126,16 +126,16 @@ namespace tdfs {
     return finalDirPath;
   }
 
-  bool FileDistributionManager::mkdir(const std::filesystem::path currentPath, const std::filesystem::path createDirPath) {
+  std::tuple<bool, const std::filesystem::path> FileDistributionManager::mkdir(const std::filesystem::path currentPath, const std::filesystem::path createDirPath) {
     // INFO: correct Filepath
     std::filesystem::path realMkdirPath;
     if (createDirPath.empty()) {
-      return false;
+      return {false, ""};
     } else if (createDirPath == "/") {
       realMkdirPath = createDirPath;
     } else {
       if (createDirPath.lexically_normal() == ".") {
-        return false;
+        return {false, ""};
       }
 
       realMkdirPath = (currentPath / createDirPath).lexically_normal();
@@ -143,17 +143,17 @@ namespace tdfs {
 
     // INFO: Check if file
     if (std::filesystem::path(realMkdirPath).has_extension()) {
-      return false;
+      return {false, ""};
     }
 
     // INFO: Escape last /
     if (realMkdirPath.filename().empty() && realMkdirPath != realMkdirPath.root_path()) {
       realMkdirPath = realMkdirPath.parent_path();
     } else if (realMkdirPath == realMkdirPath.root_path() || realMkdirPath.empty()) {
-      return false;
+      return {false, ""};
     }
 
-    return this->fileLocationManager.mkdir(realMkdirPath);
+    return {this->fileLocationManager.mkdir(realMkdirPath), realMkdirPath};
   }
 
   std::tuple<bool, std::string> FileDistributionManager::cd(const std::filesystem::path currentPath, const std::filesystem::path cdDirPath) {

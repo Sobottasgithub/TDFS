@@ -7,6 +7,7 @@
 #include <tablog.h>
 #include <tdfs_packet_types.h>
 #include <thread>
+#include <filesystem>
 
 #include "config/config.h"
 #include "file_distribution_manager.h"
@@ -59,7 +60,10 @@ namespace tdfs {
         this->peerSessionController->sendPacket(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
         ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
-        mkdir.status = fileDistributionManager.mkdir(mkdir.currentDirPath, mkdir.dirPath);
+        const auto [status, newDirPath] = fileDistributionManager.mkdir(mkdir.currentDirPath, mkdir.dirPath);
+        mkdir.status = status;
+        mkdir.currentDirPath = newDirPath;
+        mkdir.dirPath = newDirPath;
         addressedPacket.packet.payload = mkdir;
         addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
         this->peerSessionController->sendPacket(addressedPacket);

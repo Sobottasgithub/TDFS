@@ -21,7 +21,7 @@ namespace tdfs {
       bool addFile(std::shared_ptr<arrow::Table> inputFile, const std::filesystem::path fileName, std::vector<std::string> computeNodeIps);
       std::tuple<bool, std::vector<std::string>> ls(const std::filesystem::path dirPath);
 
-      bool mkdir(const std::filesystem::path currentPath, const std::filesystem::path createDirPath);
+      std::tuple<bool, const std::filesystem::path> mkdir(const std::filesystem::path currentPath, const std::filesystem::path createDirPath);
       std::tuple<bool, std::string> cd(const std::filesystem::path currentPath, const std::filesystem::path cdDirPath);
 
     private:

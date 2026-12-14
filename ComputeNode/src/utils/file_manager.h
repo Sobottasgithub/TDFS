@@ -12,7 +12,8 @@ namespace tdfs {
       FileManager();
 
       void storeFile(ttp2::Packet::tdfs::CopyFromLocal copyFromLocal);
-      
+      void createDirectory(std::filesystem::path newDirPath);
+
     private:
       std::shared_ptr<tablog::Tablog> logger;
       std::filesystem::path rootFilePath;

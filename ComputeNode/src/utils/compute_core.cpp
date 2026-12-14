@@ -117,6 +117,9 @@ namespace tdfs {
         pushSolutionToApiSocket(lsSolution.requestId, packet);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
         ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
+        if (mkdir.status) {
+          this->fileManager->createDirectory(mkdir.dirPath);
+        }
         pushSolutionToApiSocket(mkdir.requestId, packet);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
         ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);

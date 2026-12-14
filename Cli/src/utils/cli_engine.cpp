@@ -51,6 +51,7 @@ namespace tdfs::cli {
           }
         } else {
           std::cout << "\033[45;101m ERROR:\033[0m Connect to TDFS node first!" << std::endl;
+          createCurrentPrompt("");
         }
       }
     }

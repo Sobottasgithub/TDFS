@@ -15,9 +15,11 @@ namespace tdfs::cli {
         int maxLineSize = 1;
       };
 
-      void displayHelp();
+      void displayHelp(bool displayUnicode = true);
 
     private:
+      bool displayUnicode = true;
+
       std::string generateHeadder(const std::string title, int size);
       std::string generateFooter(int size);
       std::string generateCommandHelp(CommandHelp commandHelp, const int maxSize);

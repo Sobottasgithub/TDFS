@@ -4,7 +4,8 @@
 #include <vector>
 
 namespace tdfs::cli {
-    void CliHelp::displayHelp() {
+  void CliHelp::displayHelp(bool displayUnicode) {
+    this->displayUnicode = displayUnicode;
     const int maxLineSize = 40;
 
     std::vector<CommandHelp> commandHelpCollection = {};
@@ -35,6 +36,10 @@ namespace tdfs::cli {
   }
 
   std::string CliHelp::generateHeadder(const std::string title, int size) {
+    if (!this->displayUnicode) {
+      return title;
+    }
+
     const std::string infill = "─";
 
     int seperatorSize = size - (title.size());
@@ -60,6 +65,10 @@ namespace tdfs::cli {
   }
 
   std::string CliHelp::generateFooter(int size) {
+    if (!this->displayUnicode) {
+      return "";
+    }
+
     int seperatorSize = size - 2;
     std::string output = "╰";
 
@@ -77,7 +86,13 @@ namespace tdfs::cli {
       return "";
     }
 
-    std::string helpOutput = "├";
+    std::string helpOutput = "";
+    if (!this->displayUnicode) {
+      helpOutput += "-";
+    } else {
+      helpOutput += "├";
+    }
+
     {
       // INFO: Store size as a variable because of ansi escape code taking size too
       int commandNameSize = helpOutput.size();
@@ -102,7 +117,13 @@ namespace tdfs::cli {
     }
 
     if (commandHelp.synopsis.size() > 0) {
-      std::string synopsis = "│ ├ SYNOPSIS ";
+      std::string synopsis = "";
+      if (!this->displayUnicode) {
+        synopsis = "  - SYNOPSIS ";
+      } else {
+        synopsis = "│ ├ SYNOPSIS ";
+      }
+
       synopsis += commandHelp.synopsis;
       synopsis += generateEnd((maxSize - synopsis.size())+2);
       helpOutput += synopsis + "\n";
@@ -116,6 +137,10 @@ namespace tdfs::cli {
   }
 
   std::string CliHelp::generateEnd(const int size) {
+    if (!this->displayUnicode) {
+      return "";
+    }
+
     std::string output = "";
     for (int index = 0; index < size+1; index++) {
       output += " ";
@@ -131,14 +156,24 @@ namespace tdfs::cli {
     std::string output = "";
 
     {
-      std::string flagOutput = "│ ├ FLAGS ";
+      std::string flagOutput = "";
+      if (!this->displayUnicode) {
+        flagOutput += "  - FLAGS ";
+      } else {
+        flagOutput += "│ ├ FLAGS ";
+      }
       flagOutput += generateEnd((size - flagOutput.size())+2);
       flagOutput += "\n";
       output += flagOutput;
     }
 
     for (const auto& [flag, description] : flags) {
-      std::string flagOutput = "│ ├─ " + flag + " " + description;
+      std::string flagOutput = "";
+      if (!this->displayUnicode) {
+        flagOutput = "  -- " + flag + " " + description;
+      } else {
+        flagOutput = "│ ├─ " + flag + " " + description;
+      }
       flagOutput += generateEnd((size - flagOutput.size())+4);
       flagOutput += "\n";
       output += flagOutput;

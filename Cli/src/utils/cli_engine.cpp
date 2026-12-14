@@ -35,7 +35,7 @@ namespace tdfs::cli {
       }
       
       if (!stringQuery.compare("h")) {
-        cliHelp.displayHelp();
+        cliHelp.displayHelp(this->displayUnicode);
       } else if (!stringQuery.compare("q")) {
         this->apiClient.disconnect();
         queryCycle = false;

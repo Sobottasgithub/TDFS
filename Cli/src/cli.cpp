@@ -30,7 +30,7 @@ int main(int argc, char *argv[]) {
             return -1;
         }
     }
-
+    
     tdfs::cli::CliEngine cliEngine(displayUnicode);
     return 0;
 }

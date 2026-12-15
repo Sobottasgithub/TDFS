@@ -11,11 +11,29 @@
 namespace tdfs {
   class FileLocationManager {
     public:
+      struct Snippet {
+        std::string fileName = "";
+        unsigned int id = 0;
+        unsigned int size;
+        unsigned int start;
+        unsigned int end;
+      };
+
+      struct Replication {
+        std::string fileName;
+        unsigned int snippetId;
+        unsigned int replicationId;
+        std::filesystem::path snippetStoragePath;
+        std::string storageNodeIpv4;
+      };
+
       FileLocationManager();
 
       bool createFile(const std::string fileName);
+      bool createSnippet(Snippet snippet);
       bool createSnippet(const std::string fileName, const unsigned int size,
                          const unsigned int start, const unsigned int end);
+      bool createReplication(Replication replication);
       bool createReplication(const std::string fileName, const unsigned int id,
                              const std::filesystem::path snippetStoragePath,
                              const std::string storageNodeIpv4);
@@ -26,7 +44,7 @@ namespace tdfs {
 
       bool rmFile(const std::filesystem::path filePath);
       bool rmDir(const std::filesystem::path dirPath);
-      
+
     private:
       std::shared_ptr<tablog::Tablog> logger;
       std::filesystem::path xmlFilePath;

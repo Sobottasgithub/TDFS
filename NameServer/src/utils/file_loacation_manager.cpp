@@ -82,6 +82,10 @@ namespace tdfs {
     return false;
   }
 
+  bool FileLocationManager::createSnippet(Snippet snippet) {
+    return createSnippet(snippet.fileName, snippet.size, snippet.start, snippet.end);
+  }
+
   bool FileLocationManager::createSnippet(const std::string fileName, const unsigned int size,
                                           const unsigned int start, const unsigned int end) {
     if (!this->xmlFile.empty()) {
@@ -142,6 +146,11 @@ namespace tdfs {
       }
     }
     return false;
+  }
+
+  bool FileLocationManager::createReplication(Replication replication) {
+    return createReplication(replication.fileName, replication.snippetId,
+                             replication.snippetStoragePath, replication.storageNodeIpv4);
   }
 
   bool FileLocationManager::createReplication(const std::string fileName,

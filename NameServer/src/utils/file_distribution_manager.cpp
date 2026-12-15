@@ -184,7 +184,46 @@ namespace tdfs {
   }
 
   bool FileDistributionManager::rm(const std::filesystem::path path, bool recursive, bool force, bool interactive) {
-   logger->log(tablog::DEBUG, "Remove dir");
-   return true; 
+    // INFO: correct Filepath
+    std::filesystem::path realRmPath;
+    if (path.empty()) {
+      return false;
+    } else if (path == "/") {
+      realRmPath = path;
+    } else {
+      if (path.lexically_normal() == ".") {
+        return false;
+      }
+
+      realRmPath = path.lexically_normal();
+    }
+
+    // INFO: Check if file
+    if (std::filesystem::path(realRmPath).has_extension()) {
+      rmFile(realRmPath);
+    } else {
+      // INFO: Escape last /
+      if (realRmPath.filename().empty() && realRmPath != realRmPath.root_path()) {
+        realRmPath = realRmPath.parent_path();
+      } else if (realRmPath == realRmPath.root_path() || realRmPath.empty()) {
+        return false;
+      }
+      if (recursive) {
+        return rmDir(realRmPath);
+      }
+      return false;
+    }
+
+    return true; 
+  }
+
+  bool FileDistributionManager::rmFile(const std::filesystem::path path) {
+    logger->log(tablog::DEBUG, "----> REMOVE FILE: " + path.string());
+    return true;
+  }
+
+  bool FileDistributionManager::rmDir(const std::filesystem::path path) {
+    logger->log(tablog::DEBUG, "----> REMOVE DIR: " + path.string());
+    return true;
   }
 }

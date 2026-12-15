@@ -32,6 +32,8 @@ namespace tdfs {
       tdfs::Config& config = tdfs::Config::getInstance();
 
       std::filesystem::path getUniqueFileName(std::filesystem::path fileName);
+      bool rmFile(const std::filesystem::path path);
+      bool rmDir(const std::filesystem::path path);
   };
 }
 

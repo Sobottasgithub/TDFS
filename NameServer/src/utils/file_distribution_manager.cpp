@@ -219,17 +219,22 @@ namespace tdfs {
   }
 
   bool FileDistributionManager::rmFile(const std::filesystem::path path) {
-    logger->log(tablog::DEBUG, "----> REMOVE FILE: " + path.string());
-    // TODO: Remove file snippets from compute nodes before removing it from xml file
-    std::vector<FileLocationManager::Snippet> snippets = this->fileLocationManager.getSnippets(path);
+    ttp2::PeerSessionController::AddressedPacket addressedPacket;
+    addressedPacket.port = this->config.getNodePort();
+    ttp2::Packet::Packet packet;
+    ttp2::Packet::tdfs::Rm rm;
 
-    // DEBUG: List snippet indices
+    std::vector<FileLocationManager::Snippet> snippets = this->fileLocationManager.getSnippets(path);
     for (int index = 0; index < snippets.size(); index++) {
       logger->log(tablog::DEBUG, "Snippet id " + std::to_string(snippets.at(index).id));
       std::vector<FileLocationManager::Replication> replications = this->fileLocationManager.getReplications(path, snippets.at(index).id);
       for (int replicationIndex = 0; replicationIndex < replications.size(); replicationIndex++) {
-         FileLocationManager::Replication replication = replications.at(0);
-         logger->log(tablog::DEBUG, "Replication: " + std::to_string(replication.replicationId) + " " + replication.filePath + " nodeIp: " + replication.storageNodeIpv4); 
+        FileLocationManager::Replication replication = replications.at(0);
+        rm.path = replication.filePath;
+        packet.payload = rm;
+        addressedPacket.packet = packet;
+        addressedPacket.ip = replication.storageNodeIpv4;
+        this->peerSessionController->sendPacket(addressedPacket);
       }
     }
     

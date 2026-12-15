@@ -4,6 +4,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <cstdio>
 #include <arrow/table.h>
 #include <arrow/csv/writer.h>
 #include <arrow/io/file.h>
@@ -106,5 +107,13 @@ namespace tdfs {
       logger->log(tablog::ERROR, "Root path does not exist");
       return;
     }
+  }
+
+  void FileManager::rmFile(std::filesystem::path filePath) {
+    if (filePath.is_absolute()) {
+      filePath = filePath.relative_path();
+    }
+    filePath = (this->rootFilePath / filePath).lexically_normal();
+    std::remove(filePath.c_str());
   }
 }

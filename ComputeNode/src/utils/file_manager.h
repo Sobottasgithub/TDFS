@@ -13,6 +13,7 @@ namespace tdfs {
 
       void storeFile(ttp2::Packet::tdfs::CopyFromLocal copyFromLocal);
       void createDirectory(std::filesystem::path newDirPath);
+      void rmFile(std::filesystem::path filePath);
 
     private:
       std::shared_ptr<tablog::Tablog> logger;

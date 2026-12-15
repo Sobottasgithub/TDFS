@@ -133,9 +133,10 @@ namespace tdfs {
         addressedPacket.port = addressedPacket.port-1;
         this->peerSessionController->sendPacket(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)) {
-        logger->log(tablog::DEBUG, "Remove received");
+        ttp2::Packet::tdfs::Rm rm = std::get<ttp2::Packet::tdfs::Rm>(packet.payload);
+        this->fileManager->rmFile(rm.path);
       }
-      logger->log(tablog::DEBUG, "receivedPacket");
+      logger->log(tablog::DEBUG, "Received packet from Name Server");
     }
   }
 

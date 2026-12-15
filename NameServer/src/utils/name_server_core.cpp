@@ -45,7 +45,7 @@ namespace tdfs {
       if (std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload)) {
         ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
 
-        std::vector<std::string> discoveredComputeNodes = getComputeNodes();          
+        std::vector<std::string> discoveredComputeNodes = getComputeNodes();
         fileDistributionManager.addFile(copyFromLocal.payload, copyFromLocal.filePath, discoveredComputeNodes);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)) {
         ttp2::Packet::tdfs::Ls ls = std::get<ttp2::Packet::tdfs::Ls>(packet.payload);
@@ -55,7 +55,7 @@ namespace tdfs {
         lsSolution.content = content;
         lsSolution.status = status;
 
-        addressedPacket.packet.payload = lsSolution; 
+        addressedPacket.packet.payload = lsSolution;
         addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
         this->peerSessionController->sendPacket(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
@@ -78,10 +78,9 @@ namespace tdfs {
         this->peerSessionController->sendPacket(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)) {
         ttp2::Packet::tdfs::Rm rm = std::get<ttp2::Packet::tdfs::Rm>(packet.payload);
-        rm.status = fileDistributionManager.rm(rm.path, rm.recursive, rm.force, rm.interactive);
-        // addressedPacket.packet.payload = rm;
-        // addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
-        // this->peerSessionController->sendPacket(addressedPacket);
+        std::vector<std::string> discoveredComputeNodes = getComputeNodes();
+        rm.status = fileDistributionManager.rm(rm.path, rm.recursive, rm.force,
+                                               rm.interactive, discoveredComputeNodes);
       }
     }
 

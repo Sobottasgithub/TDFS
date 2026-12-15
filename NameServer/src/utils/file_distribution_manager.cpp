@@ -184,7 +184,8 @@ namespace tdfs {
     return {true, realDirPath};
   }
 
-  bool FileDistributionManager::rm(const std::filesystem::path path, bool recursive, bool force, bool interactive) {
+  bool FileDistributionManager::rm(const std::filesystem::path path, bool recursive, bool force,
+                                   bool interactive, std::vector<std::string> computeNodeIps) {
     // INFO: correct Filepath
     std::filesystem::path realRmPath;
     if (path.empty()) {
@@ -210,7 +211,7 @@ namespace tdfs {
         return false;
       }
       if (recursive) {
-        return rmDir(realRmPath);
+        return rmDir(realRmPath, computeNodeIps);
       }
       return false;
     }
@@ -241,8 +242,21 @@ namespace tdfs {
     return this->fileLocationManager.rmFile(path);
   }
 
-  bool FileDistributionManager::rmDir(const std::filesystem::path path) {
-    logger->log(tablog::DEBUG, "----> REMOVE DIR: " + path.string());
+  bool FileDistributionManager::rmDir(const std::filesystem::path path, std::vector<std::string> computeNodeIps) {
+    ttp2::PeerSessionController::AddressedPacket addressedPacket;
+    addressedPacket.port = this->config.getNodePort();
+    ttp2::Packet::Packet packet;
+    ttp2::Packet::tdfs::Rm rm;
+    rm.path = path;
+
+    for (int index = 0; index < computeNodeIps.size(); index++) {
+      addressedPacket.ip = computeNodeIps.at(index);
+      packet.payload = rm;
+      addressedPacket.packet = packet;
+      this->peerSessionController->sendPacket(addressedPacket);
+    }
+
+    this->fileLocationManager.rmDir(path);
     return true;
   }
 }

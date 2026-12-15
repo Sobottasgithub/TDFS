@@ -134,7 +134,14 @@ namespace tdfs {
         this->peerSessionController->sendPacket(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)) {
         ttp2::Packet::tdfs::Rm rm = std::get<ttp2::Packet::tdfs::Rm>(packet.payload);
-        this->fileManager->rmFile(rm.path);
+
+
+        // INFO: Check if file
+        if (std::filesystem::path(rm.path).has_extension()) {
+          this->fileManager->rmFile(rm.path);
+        } else {
+          this->fileManager->rmDir(rm.path);
+        }
       }
       logger->log(tablog::DEBUG, "Received packet from Name Server");
     }

@@ -501,6 +501,13 @@ namespace tdfs {
   }
 
   bool FileLocationManager::rmDir(const std::filesystem::path dirPath) {
-    return true;
+    auto [status, dirNode] = traverseToDir(dirPath);
+
+    if (!status) {
+      return false;
+    }
+
+    dirNode.parent().remove_child(dirNode);
+    return storeXmlFile();
   }
 }

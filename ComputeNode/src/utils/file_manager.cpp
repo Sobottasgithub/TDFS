@@ -4,7 +4,6 @@
 
 #include <filesystem>
 #include <fstream>
-#include <cstdio>
 #include <arrow/table.h>
 #include <arrow/csv/writer.h>
 #include <arrow/io/file.h>
@@ -114,6 +113,14 @@ namespace tdfs {
       filePath = filePath.relative_path();
     }
     filePath = (this->rootFilePath / filePath).lexically_normal();
-    std::remove(filePath.c_str());
+    std::filesystem::remove(filePath);
+  }
+
+  void FileManager::rmDir(std::filesystem::path dirPath) {
+    if (dirPath.is_absolute()) {
+      dirPath = dirPath.relative_path();
+    }
+    dirPath = (this->rootFilePath / dirPath).lexically_normal();
+    std::filesystem::remove_all(dirPath);
   }
 }

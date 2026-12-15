@@ -23,6 +23,9 @@ namespace tdfs {
       std::tuple<bool, std::vector<std::string>> ls(std::filesystem::path path);
       bool mkdir(const std::filesystem::path dirPath);
       bool isExistingDir(const std::filesystem::path dirPath);
+
+      bool rmFile(const std::filesystem::path filePath);
+      bool rmDir(const std::filesystem::path dirPath);
       
     private:
       std::shared_ptr<tablog::Tablog> logger;

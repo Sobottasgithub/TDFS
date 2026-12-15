@@ -379,4 +379,26 @@ namespace tdfs {
     }
     return {true, currentNode};
   }
+
+  bool FileLocationManager::rmFile(const std::filesystem::path filePath) {
+    auto [status, parentDirNode] = traverseToDir(filePath.parent_path());
+
+    if (!status) {
+      return false;
+    }
+
+    const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
+    pugi::xpath_node selectedFileNode = parentDirNode.select_node(fileXmlPath.c_str());
+
+    if (!selectedFileNode) {
+      return false;
+    }
+    parentDirNode.remove_child(selectedFileNode.node());
+
+    return true;
+  }
+
+  bool FileLocationManager::rmDir(const std::filesystem::path dirPath) {
+    return true;
+  }
 }

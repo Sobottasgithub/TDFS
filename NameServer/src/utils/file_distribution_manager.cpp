@@ -219,7 +219,8 @@ namespace tdfs {
 
   bool FileDistributionManager::rmFile(const std::filesystem::path path) {
     logger->log(tablog::DEBUG, "----> REMOVE FILE: " + path.string());
-    return true;
+    // TODO: Remove file snippets from compute nodes before removing it from xml file
+    return this->fileLocationManager.rmFile(path);
   }
 
   bool FileDistributionManager::rmDir(const std::filesystem::path path) {

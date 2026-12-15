@@ -184,7 +184,7 @@ namespace tdfs {
           if (idAttribute) {
             snippet.id = idAttribute.as_int();
           }
-          snippetCollection.push_back(snippet);
+          snippetCollection.emplace_back(snippet);
         }
       }
     }
@@ -192,7 +192,7 @@ namespace tdfs {
   }
 
   bool FileLocationManager::createReplication(Replication replication) {
-    return createReplication(replication.fileName, replication.snippetId,
+    return createReplication(replication.filePath, replication.snippetId,
                              replication.snippetStoragePath, replication.storageNodeIpv4);
   }
 
@@ -251,6 +251,57 @@ namespace tdfs {
       }
     }
     return false;
+  }
+
+  std::vector<FileLocationManager::Replication> FileLocationManager::getReplications(const std::filesystem::path filePath, const unsigned int snippetId) {
+    std::vector<Replication> replicationCollection;
+    if (!this->xmlFile.empty()) {
+      auto [status, currentNode] = traverseToDir(filePath.parent_path());
+      if (!status) {
+        return replicationCollection;
+      }
+
+      const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
+      pugi::xpath_node selectedFilePath = currentNode.select_node(fileXmlPath.c_str());
+
+      if (selectedFilePath) {
+        pugi::xml_node file = currentNode.select_node(fileXmlPath.c_str()).node();
+        const std::string snippetXmlPath = "Snippet[@id='" + std::to_string(snippetId) + "']";
+        pugi::xpath_node selectedSnippetPath = file.select_node(snippetXmlPath.c_str());
+
+        if (selectedSnippetPath) {
+          pugi::xml_node snippet = selectedSnippetPath.node();
+          pugi::xpath_node_set replications = snippet.select_nodes("Replication");
+
+          for (pugi::xpath_node replicationPath : replications) {
+            pugi::xml_node replicationNode = replicationPath.node();
+            std::string nodeName = replicationNode.name();
+            if (!nodeName.compare("Replication")) {
+              Replication replication;
+
+              pugi::xpath_node storagePathNode = replicationNode.select_node("StoragePath");
+              if (storagePathNode) {
+                replication.filePath = storagePathNode.node().text().as_string();
+              }
+
+              pugi::xpath_node storageNodeXmlNode = replicationNode.select_node("StorageNode");
+              if (storageNodeXmlNode) {
+                pugi::xpath_node nodeIpXmlNode = storageNodeXmlNode.node().select_node("Ip");
+                replication.storageNodeIpv4 = nodeIpXmlNode.node().text().as_string();
+              }
+
+              pugi::xml_attribute idAttribute = replicationNode.attribute("id");
+              if (idAttribute) {
+                replication.replicationId = idAttribute.as_int();
+              }
+          
+              replicationCollection.emplace_back(replication);
+            }
+          }
+        }
+      }
+    }
+    return replicationCollection;
   }
 
   std::vector<std::filesystem::path> FileLocationManager::getFileNames(const std::filesystem::path directory) {
@@ -446,8 +497,7 @@ namespace tdfs {
       return false;
     }
     parentDirNode.remove_child(selectedFileNode.node());
-
-    return true;
+    return storeXmlFile();
   }
 
   bool FileLocationManager::rmDir(const std::filesystem::path dirPath) {

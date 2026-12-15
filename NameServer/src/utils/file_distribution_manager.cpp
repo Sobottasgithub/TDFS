@@ -226,6 +226,11 @@ namespace tdfs {
     // DEBUG: List snippet indices
     for (int index = 0; index < snippets.size(); index++) {
       logger->log(tablog::DEBUG, "Snippet id " + std::to_string(snippets.at(index).id));
+      std::vector<FileLocationManager::Replication> replications = this->fileLocationManager.getReplications(path, snippets.at(index).id);
+      for (int replicationIndex = 0; replicationIndex < replications.size(); replicationIndex++) {
+         FileLocationManager::Replication replication = replications.at(0);
+         logger->log(tablog::DEBUG, "Replication: " + std::to_string(replication.replicationId) + " " + replication.filePath + " nodeIp: " + replication.storageNodeIpv4); 
+      }
     }
     
     return this->fileLocationManager.rmFile(path);

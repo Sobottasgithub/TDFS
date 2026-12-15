@@ -20,7 +20,7 @@ namespace tdfs {
       };
 
       struct Replication {
-        std::string fileName;
+        std::string filePath;
         unsigned int snippetId;
         unsigned int replicationId;
         std::filesystem::path snippetStoragePath;
@@ -38,6 +38,7 @@ namespace tdfs {
       bool createReplication(const std::string fileName, const unsigned int id,
                              const std::filesystem::path snippetStoragePath,
                              const std::string storageNodeIpv4);
+      std::vector<Replication> getReplications(const std::filesystem::path filePath, const unsigned int snippetId);
       std::vector<std::filesystem::path> getFileNames(const std::filesystem::path directory);
       std::tuple<bool, std::vector<std::string>> ls(std::filesystem::path path);
       bool mkdir(const std::filesystem::path dirPath);

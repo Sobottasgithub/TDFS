@@ -183,6 +183,15 @@ namespace tdfs {
         }
       }
 
+      if (std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)) {
+        {
+          std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
+          ttp2::Packet::tdfs::Rm rm = std::get<ttp2::Packet::tdfs::Rm>(packet.payload);
+          rm.path = (*sharedSessionVariables->currentDir / std::filesystem::path(rm.path)).lexically_normal();
+          packet.payload = rm;
+        }
+      }
+
       this->computeCore->pushApiRequest(packet);
     }
   }

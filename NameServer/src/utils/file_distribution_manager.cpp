@@ -1,4 +1,5 @@
 #include "file_distribution_manager.h"
+#include "file_loacation_manager.h"
 
 #include <arrow/csv/options.h>
 #include <arrow/io/api.h>
@@ -220,6 +221,13 @@ namespace tdfs {
   bool FileDistributionManager::rmFile(const std::filesystem::path path) {
     logger->log(tablog::DEBUG, "----> REMOVE FILE: " + path.string());
     // TODO: Remove file snippets from compute nodes before removing it from xml file
+    std::vector<FileLocationManager::Snippet> snippets = this->fileLocationManager.getSnippets(path);
+
+    // DEBUG: List snippet indices
+    for (int index = 0; index < snippets.size(); index++) {
+      logger->log(tablog::DEBUG, "Snippet id " + std::to_string(snippets.at(index).id));
+    }
+    
     return this->fileLocationManager.rmFile(path);
   }
 

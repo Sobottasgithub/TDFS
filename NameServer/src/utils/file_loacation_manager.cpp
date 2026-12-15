@@ -148,6 +148,49 @@ namespace tdfs {
     return false;
   }
 
+  std::vector<FileLocationManager::Snippet> FileLocationManager::getSnippets(const std::filesystem::path filePath) {
+    std::vector<Snippet> snippetCollection;
+
+    if (!this->xmlFile.empty()) {
+      // INFO: Traverse to file dir
+      auto [status, currentNode] = traverseToDir(filePath.parent_path());
+      if (!status) {
+        return snippetCollection;
+      }
+
+      // INFO: Extract snippet data from each snippet of file
+      const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
+      pugi::xpath_node selectedFilePath = currentNode.select_node(fileXmlPath.c_str());
+
+      if (selectedFilePath) {
+        pugi::xml_node file = currentNode.select_node(fileXmlPath.c_str()).node();
+        pugi::xpath_node_set snippets = file.select_nodes("Snippet");
+        for (pugi::xpath_node snippetPath : snippets) {
+          pugi::xml_node snippetNode = snippetPath.node();
+          Snippet snippet;
+          pugi::xpath_node xSize = snippetNode.select_node("Size");
+          if (xSize) {
+            snippet.size = xSize.node().text().as_int();
+          }
+          pugi::xpath_node xStart = snippetNode.select_node("XStart");
+          if (xStart) {
+            snippet.start = xStart.node().text().as_int();
+          }
+          pugi::xpath_node xEnd = snippetNode.select_node("XEnd");
+          if (xEnd) {
+            snippet.end = xEnd.node().text().as_int();
+          }
+          pugi::xml_attribute idAttribute = snippetNode.attribute("id");
+          if (idAttribute) {
+            snippet.id = idAttribute.as_int();
+          }
+          snippetCollection.push_back(snippet);
+        }
+      }
+    }
+    return snippetCollection;
+  }
+
   bool FileLocationManager::createReplication(Replication replication) {
     return createReplication(replication.fileName, replication.snippetId,
                              replication.snippetStoragePath, replication.storageNodeIpv4);

@@ -182,4 +182,9 @@ namespace tdfs {
 
     return {true, realDirPath};
   }
+
+  bool FileDistributionManager::rm(const std::filesystem::path path, bool recursive, bool force, bool interactive) {
+   logger->log(tablog::DEBUG, "Remove dir");
+   return true; 
+  }
 }

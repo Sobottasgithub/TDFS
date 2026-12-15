@@ -76,6 +76,12 @@ namespace tdfs {
         addressedPacket.packet.payload = cd;
         addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
         this->peerSessionController->sendPacket(addressedPacket);
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)) {
+        ttp2::Packet::tdfs::Rm rm = std::get<ttp2::Packet::tdfs::Rm>(packet.payload);
+        rm.status = fileDistributionManager.rm(rm.path, rm.recursive, rm.force, rm.interactive);
+        addressedPacket.packet.payload = rm;
+        addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
+        this->peerSessionController->sendPacket(addressedPacket);
       }
     }
 

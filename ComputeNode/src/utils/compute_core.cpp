@@ -132,6 +132,8 @@ namespace tdfs {
         addressedPacket.packet = packet;
         addressedPacket.port = addressedPacket.port-1;
         this->peerSessionController->sendPacket(addressedPacket);
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)) {
+        logger->log(tablog::DEBUG, "Remove received");
       }
       logger->log(tablog::DEBUG, "receivedPacket");
     }

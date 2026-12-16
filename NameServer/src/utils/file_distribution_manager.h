@@ -23,7 +23,7 @@ namespace tdfs {
 
       std::tuple<bool, const std::filesystem::path> mkdir(const std::filesystem::path currentPath, const std::filesystem::path createDirPath);
       std::tuple<bool, std::string> cd(const std::filesystem::path currentPath, const std::filesystem::path cdDirPath);
-      std::tuple<bool, std::string> rm(const std::filesystem::path path, bool recursive, bool interactive, std::vector<std::string> computeNodeIps);
+      std::tuple<bool, std::string> rm(const std::filesystem::path path, bool recursive, std::vector<std::string> computeNodeIps);
   
     private:
       std::shared_ptr<tablog::Tablog> logger;

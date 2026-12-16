@@ -79,8 +79,7 @@ namespace tdfs {
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)) {
         ttp2::Packet::tdfs::Rm rm = std::get<ttp2::Packet::tdfs::Rm>(packet.payload);
         std::vector<std::string> discoveredComputeNodes = getComputeNodes();
-        auto [status, message] = fileDistributionManager.rm(rm.path, rm.recursive, 
-                                               rm.interactive, discoveredComputeNodes);
+        auto [status, message] = fileDistributionManager.rm(rm.path, rm.recursive, discoveredComputeNodes);
         ttp2::Packet::tdfs::Error error;
         error.requestId = rm.requestId;
         error.status = status;

@@ -85,8 +85,6 @@ namespace {
     for (int index = 0; index < genericCommand.flags.size(); index++) {
       if (!genericCommand.flags.at(index).compare("-r")) {
         rm.recursive = true;
-      } else if (!genericCommand.flags.at(index).compare("-i")) {
-        rm.interactive = true;
       } else {
         throw std::invalid_argument("Rm does not support flag: " + genericCommand.flags.at(index));
       }

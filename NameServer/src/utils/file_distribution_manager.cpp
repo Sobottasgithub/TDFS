@@ -184,7 +184,7 @@ namespace tdfs {
     return {true, realDirPath};
   }
 
-  bool FileDistributionManager::rm(const std::filesystem::path path, bool recursive, bool force,
+  bool FileDistributionManager::rm(const std::filesystem::path path, bool recursive, 
                                    bool interactive, std::vector<std::string> computeNodeIps) {
     // INFO: correct Filepath
     std::filesystem::path realRmPath;

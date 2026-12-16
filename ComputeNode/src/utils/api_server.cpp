@@ -187,6 +187,7 @@ namespace tdfs {
         {
           std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
           ttp2::Packet::tdfs::Rm rm = std::get<ttp2::Packet::tdfs::Rm>(packet.payload);
+          rm.requestId = clientSocket;
           rm.path = (*sharedSessionVariables->currentDir / std::filesystem::path(rm.path)).lexically_normal();
           packet.payload = rm;
         }

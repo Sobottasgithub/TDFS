@@ -79,8 +79,14 @@ namespace tdfs {
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)) {
         ttp2::Packet::tdfs::Rm rm = std::get<ttp2::Packet::tdfs::Rm>(packet.payload);
         std::vector<std::string> discoveredComputeNodes = getComputeNodes();
-        rm.status = fileDistributionManager.rm(rm.path, rm.recursive, 
+        bool status = fileDistributionManager.rm(rm.path, rm.recursive, 
                                                rm.interactive, discoveredComputeNodes);
+        ttp2::Packet::tdfs::Error error;
+        error.requestId = rm.requestId;
+        error.status = status;
+        addressedPacket.packet.payload = error;
+        addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
+        this->peerSessionController->sendPacket(addressedPacket);
       }
     }
 

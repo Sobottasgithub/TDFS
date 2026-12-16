@@ -108,7 +108,7 @@ namespace tdfs::cli {
     } else if (std::holds_alternative<ttp2::Packet::tdfs::Error>(packet.payload)) {
       ttp2::Packet::tdfs::Error error = std::get<ttp2::Packet::tdfs::Error>(packet.payload);
       if (!error.status) {
-        std::cout << "\033[91m Failed \033[0m" << std::endl;
+        std::cout << "\033[91m Failed \033[0m" << error.message << std::endl;
       }
     }
   }

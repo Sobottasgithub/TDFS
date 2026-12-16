@@ -4,6 +4,7 @@
 #include <memory>
 #include <filesystem>
 #include <pugixml.hpp>
+#include <tuple>
 #include <vector>
 
 #include <tablog.h>
@@ -44,7 +45,7 @@ namespace tdfs {
       bool mkdir(const std::filesystem::path dirPath);
       bool isExistingDir(const std::filesystem::path dirPath);
 
-      bool rmFile(const std::filesystem::path filePath);
+      std::tuple<bool, std::string> rmFile(const std::filesystem::path filePath);
       bool rmDir(const std::filesystem::path dirPath);
 
     private:

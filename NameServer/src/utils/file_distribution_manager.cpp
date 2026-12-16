@@ -184,17 +184,17 @@ namespace tdfs {
     return {true, realDirPath};
   }
 
-  bool FileDistributionManager::rm(const std::filesystem::path path, bool recursive, 
+  std::tuple<bool, std::string> FileDistributionManager::rm(const std::filesystem::path path, bool recursive, 
                                    bool interactive, std::vector<std::string> computeNodeIps) {
     // INFO: correct Filepath
     std::filesystem::path realRmPath;
     if (path.empty()) {
-      return false;
+      return {false, "File or directory does not exist"};
     } else if (path == "/") {
       realRmPath = path;
     } else {
       if (path.lexically_normal() == ".") {
-        return false;
+        return {false, "File or directory is not a valid path"};
       }
 
       realRmPath = path.lexically_normal();
@@ -202,24 +202,24 @@ namespace tdfs {
 
     // INFO: Check if file
     if (std::filesystem::path(realRmPath).has_extension()) {
-      rmFile(realRmPath);
+      return rmFile(realRmPath);
     } else {
       // INFO: Escape last /
       if (realRmPath.filename().empty() && realRmPath != realRmPath.root_path()) {
         realRmPath = realRmPath.parent_path();
       } else if (realRmPath == realRmPath.root_path() || realRmPath.empty()) {
-        return false;
+        return {false, "Empty is not a file or directory"};
       }
       if (recursive) {
         return rmDir(realRmPath, computeNodeIps);
       }
-      return false;
+      return {false, "Removing a directory requires '-r' flag"};
     }
 
-    return true; 
+    return {true, ""}; 
   }
 
-  bool FileDistributionManager::rmFile(const std::filesystem::path path) {
+  std::tuple<bool, std::string> FileDistributionManager::rmFile(const std::filesystem::path path) {
     ttp2::PeerSessionController::AddressedPacket addressedPacket;
     addressedPacket.port = this->config.getNodePort();
     ttp2::Packet::Packet packet;
@@ -242,7 +242,7 @@ namespace tdfs {
     return this->fileLocationManager.rmFile(path);
   }
 
-  bool FileDistributionManager::rmDir(const std::filesystem::path path, std::vector<std::string> computeNodeIps) {
+  std::tuple<bool, std::string> FileDistributionManager::rmDir(const std::filesystem::path path, std::vector<std::string> computeNodeIps) {
     ttp2::PeerSessionController::AddressedPacket addressedPacket;
     addressedPacket.port = this->config.getNodePort();
     ttp2::Packet::Packet packet;
@@ -256,7 +256,9 @@ namespace tdfs {
       this->peerSessionController->sendPacket(addressedPacket);
     }
 
-    this->fileLocationManager.rmDir(path);
-    return true;
+    if(this->fileLocationManager.rmDir(path)) {
+      return {true, ""};
+    }
+    return {false, "Dir does not exist"};
   }
 }

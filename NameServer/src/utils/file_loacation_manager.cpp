@@ -483,21 +483,21 @@ namespace tdfs {
     return {true, currentNode};
   }
 
-  bool FileLocationManager::rmFile(const std::filesystem::path filePath) {
+  std::tuple<bool, std::string> FileLocationManager::rmFile(const std::filesystem::path filePath) {
     auto [status, parentDirNode] = traverseToDir(filePath.parent_path());
 
     if (!status) {
-      return false;
+      return {false, "Dir does not exist"};
     }
 
     const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
     pugi::xpath_node selectedFileNode = parentDirNode.select_node(fileXmlPath.c_str());
 
     if (!selectedFileNode) {
-      return false;
+      return {false, "File does not exist"};
     }
     parentDirNode.remove_child(selectedFileNode.node());
-    return storeXmlFile();
+    return {storeXmlFile(), ""};
   }
 
   bool FileLocationManager::rmDir(const std::filesystem::path dirPath) {

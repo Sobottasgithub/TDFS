@@ -96,6 +96,20 @@ namespace {
 
     return rm;
   }
+
+  ttp2::Packet::tdfs::CopyToLocal interpretCopyToLocal(tdfs::cli::tokenizer::GenericCommand genericCommand) {
+    ttp2::Packet::tdfs::CopyToLocal copyToLocal;
+
+    if (genericCommand.flags.size() > 0)
+      throw std::invalid_argument("CopyToLocal unsupported flag(s)");
+
+    if (genericCommand.values.size() > 2 || genericCommand.values.size() < 2)
+      throw std::invalid_argument("CopyToLocal supports only two values: fromFilePath, toFilePath");
+
+    copyToLocal.fromFilePath = genericCommand.values.at(0);
+    copyToLocal.toFilePath = genericCommand.values.at(1);
+    return copyToLocal;
+  }
 }
 
 namespace tdfs::cli::interpreter {
@@ -111,6 +125,8 @@ namespace tdfs::cli::interpreter {
       packet.payload = interpretCd(genericCommand);
     } else if (!genericCommand.command.compare("rm")) {
       packet.payload = interpretRm(genericCommand);
+    } else if (!genericCommand.command.compare("copyToLocal")) {
+      packet.payload = interpretCopyToLocal(genericCommand);
     } else {
       throw std::invalid_argument("Unknown command. Type 'h' for help.");
     }

@@ -28,6 +28,10 @@ namespace tdfs::cli {
     CommandHelp mkdirCommandHelp = {"Make directory", "mkdir", "[DIRECTORY]"};
     commandHelpCollection.emplace_back(mkdirCommandHelp);
 
+    CommandHelp rmCommandHelp = {"Remove", "rm", "[FLAGS] [DIRECTORY]"};
+    rmCommandHelp.flags.emplace("-r", "recursive");
+    commandHelpCollection.emplace_back(rmCommandHelp);
+
     std::cout << generateHeadder("TDFS─Commands", maxLineSize) << std::endl;
     for (int index = 0; index < commandHelpCollection.size(); index++) {
       std::cout << generateCommandHelp(commandHelpCollection.at(index), maxLineSize) << std::flush;

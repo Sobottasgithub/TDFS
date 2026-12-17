@@ -6,7 +6,7 @@
 namespace tdfs::cli {
   void CliHelp::displayHelp(bool displayUnicode) {
     this->displayUnicode = displayUnicode;
-    const int maxLineSize = 40;
+    const int maxLineSize = 50;
 
     std::vector<CommandHelp> commandHelpCollection = {};
     CommandHelp quitCommandHelp = {"Quit", "q"};
@@ -31,6 +31,9 @@ namespace tdfs::cli {
     CommandHelp rmCommandHelp = {"Remove", "rm", "[FLAGS] [DIRECTORY]"};
     rmCommandHelp.flags.emplace("-r", "recursive");
     commandHelpCollection.emplace_back(rmCommandHelp);
+
+    CommandHelp copyToLocalCommandHelp = {"Copy to local", "copyToLocal", "[FROM FILE PATH] [TO FILE PATH]"};
+    commandHelpCollection.emplace_back(copyToLocalCommandHelp);
 
     std::cout << generateHeadder("TDFS─Commands", maxLineSize) << std::endl;
     for (int index = 0; index < commandHelpCollection.size(); index++) {

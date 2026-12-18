@@ -193,6 +193,16 @@ namespace tdfs {
         }
       }
 
+      if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
+        {
+          std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
+          ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
+          copyToLocal.requestId = clientSocket;
+          copyToLocal.fromFilePath = (*sharedSessionVariables->currentDir / std::filesystem::path(copyToLocal.fromFilePath)).lexically_normal();
+          packet.payload = copyToLocal;
+        }
+      }
+
       this->computeCore->pushApiRequest(packet);
     }
   }

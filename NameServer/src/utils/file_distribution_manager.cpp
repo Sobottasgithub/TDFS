@@ -260,4 +260,9 @@ namespace tdfs {
     }
     return {false, "Dir does not exist"};
   }
+
+  bool FileDistributionManager::copyToLocal(const std::filesystem::path fromFilePath) {
+    logger->log(tablog::DEBUG, "CopyToLocal received " + fromFilePath.string());
+    return true;
+  }
 }

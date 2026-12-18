@@ -87,6 +87,9 @@ namespace tdfs {
         addressedPacket.packet.payload = error;
         addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
         this->peerSessionController->sendPacket(addressedPacket);
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
+        ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
+        fileDistributionManager.copyToLocal(copyToLocal.fromFilePath);
       }
     }
 

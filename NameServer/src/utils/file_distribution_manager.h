@@ -24,7 +24,8 @@ namespace tdfs {
       std::tuple<bool, const std::filesystem::path> mkdir(const std::filesystem::path currentPath, const std::filesystem::path createDirPath);
       std::tuple<bool, std::string> cd(const std::filesystem::path currentPath, const std::filesystem::path cdDirPath);
       std::tuple<bool, std::string> rm(const std::filesystem::path path, bool recursive, std::vector<std::string> computeNodeIps);
-  
+      bool copyToLocal(const std::filesystem::path fromFilePath);
+
     private:
       std::shared_ptr<tablog::Tablog> logger;
       FileLocationManager fileLocationManager;

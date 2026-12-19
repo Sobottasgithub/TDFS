@@ -261,8 +261,28 @@ namespace tdfs {
     return {false, "Dir does not exist"};
   }
 
-  bool FileDistributionManager::copyToLocal(const std::filesystem::path fromFilePath) {
-    logger->log(tablog::DEBUG, "CopyToLocal received " + fromFilePath.string());
+  bool FileDistributionManager::copyToLocal(const std::filesystem::path fromFilePath, std::vector<std::string> computeNodeIps) {
+    ttp2::PeerSessionController::AddressedPacket addressedPacket;
+    addressedPacket.port = this->config.getNodePort();
+    ttp2::Packet::Packet packet;
+    ttp2::Packet::tdfs::CopyToLocal copyToLocal;
+
+    std::map<std::string, std::string> snippetNodeInformationCollection = this->fileLocationManager.copyToLocal(fromFilePath, 0);
+    for (auto nodeInformation : snippetNodeInformationCollection) {
+      // INFO: check if required node is online
+      int discoveredCount = count(computeNodeIps.begin(), computeNodeIps.end(), nodeInformation.first);
+      if (discoveredCount > 0) {
+        copyToLocal.fromFilePath = nodeInformation.second;
+        packet.payload = copyToLocal;
+        addressedPacket.packet = packet;
+        addressedPacket.ip = nodeInformation.first;
+        this->peerSessionController->sendPacket(addressedPacket);
+        logger->log(tablog::DEBUG, "ip: " + nodeInformation.first + " path: " + nodeInformation.second);
+      } else {
+        // TODO: Get new replication at index.
+        //       If there are no further replications throw an error to the cli
+      }
+    }    
     return true;
   }
 }

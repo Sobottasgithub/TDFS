@@ -89,7 +89,8 @@ namespace tdfs {
         this->peerSessionController->sendPacket(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
         ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
-        fileDistributionManager.copyToLocal(copyToLocal.fromFilePath);
+        std::vector<std::string> discoveredComputeNodes = getComputeNodes();
+        fileDistributionManager.copyToLocal(copyToLocal.fromFilePath, discoveredComputeNodes);
       }
     }
 

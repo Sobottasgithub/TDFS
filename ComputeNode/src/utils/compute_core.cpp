@@ -143,6 +143,20 @@ namespace tdfs {
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Error>(packet.payload)) {
         ttp2::Packet::tdfs::Error error = std::get<ttp2::Packet::tdfs::Error>(packet.payload);
         pushSolutionToApiSocket(error.requestId, packet);
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
+        ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
+
+        // INFO: If the toFilePath is provided by the Name node it is supposed to be handed back to the cli
+        if (copyToLocal.toFilePath.compare("")) {
+          pushSolutionToApiSocket(copyToLocal.requestId, packet);
+          continue;
+        }
+
+        // TODO: Implement get File to file_manager
+        packet.payload = copyToLocal;
+        addressedPacket.packet = packet;
+        addressedPacket.port = addressedPacket.port-1;
+        // this->peerSessionController->sendPacket(addressedPacket);
       }
       logger->log(tablog::DEBUG, "Received packet from Name Server");
     }

@@ -7,6 +7,10 @@
 #include <arrow/table.h>
 #include <arrow/csv/writer.h>
 #include <arrow/io/file.h>
+#include <arrow/csv/options.h>
+#include <arrow/io/api.h>
+#include <arrow/api.h>
+#include <arrow/csv/api.h>
 
 #include <stdexcept>
 #include <tablog.h>
@@ -122,5 +126,37 @@ namespace tdfs {
     }
     dirPath = (this->rootFilePath / dirPath).lexically_normal();
     std::filesystem::remove_all(dirPath);
+  }
+
+  void FileManager::loadFile(ttp2::Packet::tdfs::CopyToLocal* copyToLocal) {
+    arrow::io::IOContext ioContext = arrow::io::default_io_context();
+
+    arrow::Result<std::shared_ptr<arrow::io::ReadableFile>> maybeFile = arrow::io::ReadableFile::Open(copyToLocal->fromFilePath);
+    if (!maybeFile.ok()) {
+      throw std::runtime_error("invalid filepath!");
+    }
+    
+    std::shared_ptr<arrow::io::InputStream> fileInput = *maybeFile;
+
+    arrow::csv::ReadOptions readOptions = arrow::csv::ReadOptions::Defaults();
+    arrow::csv::ParseOptions parseOptions = arrow::csv::ParseOptions::Defaults();
+    arrow::csv::ConvertOptions convertOptions = arrow::csv::ConvertOptions::Defaults();
+
+    arrow::Result<std::shared_ptr<arrow::csv::TableReader>> maybeReader = arrow::csv::TableReader::Make(ioContext,
+                                                    fileInput,
+                                                    readOptions,
+                                                    parseOptions,
+                                                    convertOptions);
+    if (!maybeReader.ok()) {
+     throw std::runtime_error("Error while instantiating TableReader!");
+    }
+    std::shared_ptr<arrow::csv::TableReader> reader = *maybeReader;
+
+    arrow::Result<std::shared_ptr<arrow::Table>> maybeTable = reader->Read();
+    if (!maybeTable.ok()) {
+      throw std::runtime_error("Error while read table from CSV file!");
+    }
+    std::shared_ptr<arrow::Table> table = *maybeTable;
+    copyToLocal->payload = table;
   }
 }

@@ -152,11 +152,11 @@ namespace tdfs {
           continue;
         }
 
-        // TODO: Implement get File to file_manager
+        this->fileManager->loadFile(&copyToLocal);
         packet.payload = copyToLocal;
         addressedPacket.packet = packet;
         addressedPacket.port = addressedPacket.port-1;
-        // this->peerSessionController->sendPacket(addressedPacket);
+        this->peerSessionController->sendPacket(addressedPacket);
       }
       logger->log(tablog::DEBUG, "Received packet from Name Server");
     }

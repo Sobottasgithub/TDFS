@@ -5,6 +5,7 @@
 #include <packet_types.h>
 
 #include <tablog.h>
+#include <tdfs_packet_types.h>
 
 namespace tdfs {
   class FileManager {
@@ -15,6 +16,7 @@ namespace tdfs {
       void createDirectory(std::filesystem::path newDirPath);
       void rmFile(std::filesystem::path filePath);
       void rmDir(std::filesystem::path dirPath);
+      void loadFile(ttp2::Packet::tdfs::CopyToLocal* copyToLocal);
 
     private:
       std::shared_ptr<tablog::Tablog> logger;

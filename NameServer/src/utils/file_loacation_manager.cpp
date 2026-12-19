@@ -282,6 +282,7 @@ namespace tdfs {
               pugi::xpath_node storagePathNode = replicationNode.select_node("StoragePath");
               if (storagePathNode) {
                 replication.filePath = storagePathNode.node().text().as_string();
+                replication.snippetStoragePath = storagePathNode.node().text().as_string();
               }
 
               pugi::xpath_node storageNodeXmlNode = replicationNode.select_node("StorageNode");
@@ -509,5 +510,25 @@ namespace tdfs {
 
     dirNode.parent().remove_child(dirNode);
     return storeXmlFile();
+  }
+
+  std::map<std::string, std::string> FileLocationManager::copyToLocal(const std::filesystem::path filePath, int replicationIndex) {
+    auto [status, dirNode] = traverseToDir(filePath.parent_path());
+
+    if (!status) {
+      return {};
+    }
+
+    std::vector<Snippet> snippets = getSnippets(filePath);
+    std::map<std::string, std::string> snippetNodeInformation;
+    for (auto &snippet : snippets) {
+      std::vector<Replication> replications = getReplications(filePath, snippet.id);
+      if (replications.size() > replicationIndex) {
+        Replication replication = replications.at(replicationIndex);
+        snippetNodeInformation.emplace(replication.storageNodeIpv4, replication.snippetStoragePath);
+      }
+    }
+
+    return snippetNodeInformation;
   }
 }

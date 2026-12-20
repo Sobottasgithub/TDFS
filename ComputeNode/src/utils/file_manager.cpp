@@ -130,8 +130,13 @@ namespace tdfs {
 
   void FileManager::loadFile(ttp2::Packet::tdfs::CopyToLocal* copyToLocal) {
     arrow::io::IOContext ioContext = arrow::io::default_io_context();
+    std::filesystem::path filePath = copyToLocal->fromFilePath;
+    if (filePath.is_absolute()) {
+      filePath = filePath.relative_path();
+    }
 
-    arrow::Result<std::shared_ptr<arrow::io::ReadableFile>> maybeFile = arrow::io::ReadableFile::Open(copyToLocal->fromFilePath);
+    filePath = (this->rootFilePath / filePath).lexically_normal();
+    arrow::Result<std::shared_ptr<arrow::io::ReadableFile>> maybeFile = arrow::io::ReadableFile::Open(filePath);
     if (!maybeFile.ok()) {
       throw std::runtime_error("invalid filepath!");
     }

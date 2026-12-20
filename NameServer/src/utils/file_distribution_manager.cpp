@@ -269,24 +269,28 @@ namespace tdfs {
     ttp2::Packet::Packet packet;
     ttp2::Packet::tdfs::CopyToLocal copyToLocal;
 
-    std::multimap<std::string, std::string> snippetNodeInformationCollection = this->fileLocationManager.copyToLocal(fromFilePath, 0);
-    // INFO ERROR: File or Directory does not exist
-    if (snippetNodeInformationCollection.size() == 0) {
-      return {false, nullptr};
-    }
+    std::vector<FileLocationManager::Snippet> snippets = this->fileLocationManager.getSnippets(fromFilePath);
+    int replicationIndex = 0;
+    for (int snippetIndex = 0; snippetIndex < snippets.size(); snippetIndex++) {
+      // TODO: Check that replicationIndex < replications.size
+      auto [status, ip, path] = this->fileLocationManager.selectReplication(fromFilePath, snippetIndex, replicationIndex);
+      // INFO ERROR: File or Directory does not exist
+      if (!status) {
+        return {false, nullptr};
+      }
 
-    for (auto& [ip, directory] : snippetNodeInformationCollection) {
       // INFO: check if required node is online
       int discoveredCount = count(computeNodeIps.begin(), computeNodeIps.end(), ip);
       if (discoveredCount > 0) {
-        copyToLocal.fromFilePath = directory;
+        copyToLocal.fromFilePath = path;
         packet.payload = copyToLocal;
         addressedPacket.packet = packet;
         addressedPacket.ip = ip;
         this->peerSessionController->sendPacket(addressedPacket);
-        logger->log(tablog::DEBUG, "ip: " + ip + " path: " + directory);
+        logger->log(tablog::DEBUG, "ip: " + ip + " path: " + path);
 
         // INFO: Wait for at least one packet
+        // TODO: Timeout if it takes more than x seconds
         while (!this->peerSessionController->hasPacket()) {}
 
         ttp2::Packet::Packet receivedPacket;
@@ -319,11 +323,13 @@ namespace tdfs {
         } else {
           resultTable = currentTable;
         }
+        replicationIndex = 0;
       } else {
-        // TODO: Get new replication at index.
-        //       If there are no further replications throw an error to the cli
-        return {false, nullptr};
-      }
+        // INFO: Try next replication
+        logger->log(tablog::WARNING, "Node " + ip + " was not reachable. Trying next replication.");
+        replicationIndex++;
+        snippetIndex--;
+      }  
     }
     return {true, resultTable};
   }

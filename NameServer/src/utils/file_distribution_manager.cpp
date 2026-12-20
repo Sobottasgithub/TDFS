@@ -6,8 +6,10 @@
 #include <arrow/api.h>
 
 #include <arrow/table.h>
+#include <chrono>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <packet_types.h>
 #include <peer_session_controller.h>
 #include <string>
@@ -281,7 +283,8 @@ namespace tdfs {
 
       // INFO: check if required node is online
       int discoveredCount = count(computeNodeIps.begin(), computeNodeIps.end(), ip);
-      if (discoveredCount > 0) {
+      // if (discoveredCount > 0) {
+      if (true) {
         copyToLocal.fromFilePath = path;
         packet.payload = copyToLocal;
         addressedPacket.packet = packet;
@@ -290,8 +293,20 @@ namespace tdfs {
         logger->log(tablog::DEBUG, "ip: " + ip + " path: " + path);
 
         // INFO: Wait for at least one packet
-        // TODO: Timeout if it takes more than x seconds
-        while (!this->peerSessionController->hasPacket()) {}
+        std::mutex timeOutMutex;
+        bool timedOut = false;
+        std::thread timeOutThread([&timeOutMutex, &timedOut]() {
+          std::this_thread::sleep_for(std::chrono::milliseconds(10000));
+          std::lock_guard<std::mutex> lock(timeOutMutex);
+          timedOut = true;
+        });
+
+        while (!this->peerSessionController->hasPacket()) {
+          std::lock_guard<std::mutex> lock(timeOutMutex);
+          if (timedOut) {
+            break;
+          }
+        }
 
         ttp2::Packet::Packet receivedPacket;
         bool hasFloatingPacketResponse = false;
@@ -312,6 +327,23 @@ namespace tdfs {
               lastPeekedPacketIndex++;
             }
           }
+          std::lock_guard<std::mutex> lock(timeOutMutex);
+          if (timedOut) {
+            break;
+          }
+        }
+
+        if (timedOut) {
+          logger->log(tablog::WARNING, "Node " + ip + " timed out");
+          replicationIndex++;
+          snippetIndex--;
+          if (timeOutThread.joinable()) {
+            timeOutThread.join();
+          }
+          continue;
+        }
+        if (timeOutThread.joinable()) {
+          timeOutThread.join();
         }
 
         // INFO: Concat tables

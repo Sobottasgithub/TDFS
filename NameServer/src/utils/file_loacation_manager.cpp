@@ -512,23 +512,32 @@ namespace tdfs {
     return storeXmlFile();
   }
 
-  std::multimap<std::string, std::string> FileLocationManager::copyToLocal(const std::filesystem::path filePath, int replicationIndex) {
+  std::tuple<bool, std::string, std::string> FileLocationManager::selectReplication(const std::filesystem::path filePath, int snippetIndex, int replicationIndex) {
     auto [status, dirNode] = traverseToDir(filePath.parent_path());
 
     if (!status) {
-      return {};
+      return {false, "", ""};
     }
 
     std::vector<Snippet> snippets = getSnippets(filePath);
-    std::multimap<std::string, std::string> snippetNodeInformation;
+    std::string ip = "";
+    std::string path = "";
     for (auto &snippet : snippets) {
-      std::vector<Replication> replications = getReplications(filePath, snippet.id);
-      if (replications.size() > replicationIndex) {
-        Replication replication = replications.at(replicationIndex);
-        snippetNodeInformation.emplace(replication.storageNodeIpv4, replication.snippetStoragePath);
+      if (snippet.id == snippetIndex) {
+        std::vector<Replication> replications = getReplications(filePath, snippetIndex);
+        for (auto &replication : replications) {
+          if (replication.replicationId == replicationIndex) {
+            ip = replication.storageNodeIpv4;
+            path = replication.snippetStoragePath;
+            break;
+          }
+        }
       }
     }
 
-    return snippetNodeInformation;
+    if (ip.size() == 0 && path.size() == 0) {
+      return {false, "", ""};
+    }
+    return {true, ip, path};
   }
 }

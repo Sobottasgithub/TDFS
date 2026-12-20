@@ -48,7 +48,7 @@ namespace tdfs {
 
       std::tuple<bool, std::string> rmFile(const std::filesystem::path filePath);
       bool rmDir(const std::filesystem::path dirPath);
-      std::multimap<std::string, std::string> copyToLocal(const std::filesystem::path filePath, int replicationIndex);
+      std::tuple<bool, std::string, std::string> selectReplication(const std::filesystem::path filePath, int snippetIndex, int replicationIndex);
 
     private:
       std::shared_ptr<tablog::Tablog> logger;

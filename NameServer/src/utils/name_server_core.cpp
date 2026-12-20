@@ -99,7 +99,7 @@ namespace tdfs {
           error.requestId = copyToLocal.requestId;
           error.status = false;
           error.message = "File or directory does not exist";
-          addressedPacket.packet.payload = copyToLocal;
+          addressedPacket.packet.payload = error;
         }
 
         addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port

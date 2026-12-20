@@ -269,17 +269,17 @@ namespace tdfs {
     ttp2::Packet::Packet packet;
     ttp2::Packet::tdfs::CopyToLocal copyToLocal;
 
-    std::map<std::string, std::string> snippetNodeInformationCollection = this->fileLocationManager.copyToLocal(fromFilePath, 0);
-    for (auto nodeInformation : snippetNodeInformationCollection) {
+    std::multimap<std::string, std::string> snippetNodeInformationCollection = this->fileLocationManager.copyToLocal(fromFilePath, 0);
+    for (auto& [ip, directory] : snippetNodeInformationCollection) {
       // INFO: check if required node is online
-      int discoveredCount = count(computeNodeIps.begin(), computeNodeIps.end(), nodeInformation.first);
+      int discoveredCount = count(computeNodeIps.begin(), computeNodeIps.end(), ip);
       if (discoveredCount > 0) {
-        copyToLocal.fromFilePath = nodeInformation.second;
+        copyToLocal.fromFilePath = directory;
         packet.payload = copyToLocal;
         addressedPacket.packet = packet;
-        addressedPacket.ip = nodeInformation.first;
+        addressedPacket.ip = ip;
         this->peerSessionController->sendPacket(addressedPacket);
-        logger->log(tablog::DEBUG, "ip: " + nodeInformation.first + " path: " + nodeInformation.second);
+        logger->log(tablog::DEBUG, "ip: " + ip + " path: " + directory);
 
         // INFO: Wait for at least one packet
         while (!this->peerSessionController->hasPacket()) {}
@@ -298,7 +298,6 @@ namespace tdfs {
                 if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packetInfo.payloadType)) {
                   receivedPacket = this->peerSessionController->popReceivedPacket(index).packet;
                   hasFloatingPacketResponse = true;
-                  continue;
                 }
               }
               lastPeekedPacketIndex++;

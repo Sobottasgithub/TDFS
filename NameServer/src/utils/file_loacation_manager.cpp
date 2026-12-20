@@ -512,7 +512,7 @@ namespace tdfs {
     return storeXmlFile();
   }
 
-  std::map<std::string, std::string> FileLocationManager::copyToLocal(const std::filesystem::path filePath, int replicationIndex) {
+  std::multimap<std::string, std::string> FileLocationManager::copyToLocal(const std::filesystem::path filePath, int replicationIndex) {
     auto [status, dirNode] = traverseToDir(filePath.parent_path());
 
     if (!status) {
@@ -520,7 +520,7 @@ namespace tdfs {
     }
 
     std::vector<Snippet> snippets = getSnippets(filePath);
-    std::map<std::string, std::string> snippetNodeInformation;
+    std::multimap<std::string, std::string> snippetNodeInformation;
     for (auto &snippet : snippets) {
       std::vector<Replication> replications = getReplications(filePath, snippet.id);
       if (replications.size() > replicationIndex) {

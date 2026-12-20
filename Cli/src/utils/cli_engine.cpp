@@ -66,7 +66,8 @@ namespace tdfs::cli {
       if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)
           || std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)
           || std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)
-          || std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)) {
+          || std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)
+          || std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
         while (!this->apiClient.hasResponse()) {}
         handleResponse(this->apiClient.popResonse());
       }
@@ -110,6 +111,9 @@ namespace tdfs::cli {
       if (!error.status) {
         std::cout << "\033[91m Failed \033[0m" << error.message << std::endl;
       }
+    } else if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
+      ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
+      std::cout << "FILE: "<< copyToLocal.payload->ToString() << std::endl;
     }
   }
 

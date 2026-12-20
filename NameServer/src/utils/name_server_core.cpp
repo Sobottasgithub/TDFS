@@ -91,8 +91,11 @@ namespace tdfs {
         ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
         std::vector<std::string> discoveredComputeNodes = getComputeNodes();
         auto [status, resultTable] = fileDistributionManager.copyToLocal(copyToLocal.fromFilePath, discoveredComputeNodes);
+        copyToLocal.payload = resultTable;
 
-        logger->log(tablog::DEBUG, "Status: " + std::to_string(status) + "\n Table: " + resultTable->ToString());
+        addressedPacket.packet.payload = copyToLocal;
+        addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
+        this->peerSessionController->sendPacket(addressedPacket);
       }
     }
 

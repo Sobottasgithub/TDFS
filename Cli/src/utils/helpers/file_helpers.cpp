@@ -4,6 +4,9 @@
 #include <arrow/io/api.h>
 #include <arrow/api.h>
 #include <arrow/csv/api.h>
+#include <filesystem>
+#include <stdexcept>
+#include <fstream>
 
 namespace tdfs::cli {
   namespace helpers {
@@ -37,6 +40,50 @@ namespace tdfs::cli {
       }
       std::shared_ptr<arrow::Table> table = *maybeTable;
       return table;
+    }
+
+    bool storeFile(std::filesystem::path filePath, std::filesystem::path fallBackFileName, std::shared_ptr<arrow::Table> table) {
+      if (!filePath.has_filename()) {
+        filePath = (filePath / fallBackFileName).lexically_normal();
+      }
+
+      // INFO: Create file
+      if (!std::filesystem::exists(filePath.parent_path())) {
+        std::error_code errorCode;
+        bool created = std::filesystem::create_directories(filePath.parent_path(), errorCode);
+
+        if (!created) {
+          throw std::runtime_error("Parent path could not be created");
+        }
+      }
+
+      if (!std::filesystem::exists(filePath)) {
+        std::ofstream outfile(filePath.c_str());
+        if (outfile.is_open()) {
+          outfile.close();
+        } else {
+          std::runtime_error("File snippet could not be created!");
+        }
+      } else {
+        std::runtime_error("File already exists!?");
+      }
+
+      // INFO: Store payload
+      auto outfileResult = arrow::io::FileOutputStream::Open(filePath);
+      if (!arrow::io::FileOutputStream::Open(filePath).ok()) {
+        std::runtime_error("Failed to open file!");
+      }
+      std::shared_ptr<arrow::io::FileOutputStream> outfile = *outfileResult;
+
+      arrow::csv::WriteOptions writeOptions = arrow::csv::WriteOptions::Defaults();
+      if (!arrow::csv::WriteCSV(*table, writeOptions, outfile.get()).ok()) {
+        std::runtime_error("Failed to write Parquet table!");
+      }
+
+      if (!outfile->Close().ok()) {
+        std::runtime_error("Failed to close file!");
+      }
+      return true;
     }
   }
 }

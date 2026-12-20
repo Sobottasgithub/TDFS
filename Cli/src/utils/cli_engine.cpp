@@ -1,6 +1,7 @@
 #include "cli_engine.h"
 
 #include <client_session_controller.h>
+#include <filesystem>
 #include <iostream>
 #include <packet_types.h>
 #include <readline/readline.h>
@@ -12,6 +13,7 @@
 #include "tokenizer.h"
 #include "interpreter.h"
 #include "helpers/cli_help.h"
+#include "helpers/file_helpers.h"
 
 namespace tdfs::cli {
   CliEngine::CliEngine(bool displayUnicode) {
@@ -113,7 +115,8 @@ namespace tdfs::cli {
       }
     } else if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
       ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
-      std::cout << "FILE: "<< copyToLocal.payload->ToString() << std::endl;
+      std::filesystem::path fallBackFileName = std::filesystem::path(copyToLocal.fromFilePath).filename();
+      helpers::storeFile(copyToLocal.toFilePath, fallBackFileName, copyToLocal.payload);
     }
   }
 

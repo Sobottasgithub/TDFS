@@ -261,7 +261,9 @@ namespace tdfs {
     return {false, "Dir does not exist"};
   }
 
-  bool FileDistributionManager::copyToLocal(const std::filesystem::path fromFilePath, std::vector<std::string> computeNodeIps) {
+  std::tuple<bool, std::shared_ptr<arrow::Table>> FileDistributionManager::copyToLocal(const std::filesystem::path fromFilePath, std::vector<std::string> computeNodeIps) {
+    std::shared_ptr<arrow::Table> resultTable = nullptr;
+
     ttp2::PeerSessionController::AddressedPacket addressedPacket;
     addressedPacket.port = this->config.getNodePort();
     ttp2::Packet::Packet packet;
@@ -278,11 +280,47 @@ namespace tdfs {
         addressedPacket.ip = nodeInformation.first;
         this->peerSessionController->sendPacket(addressedPacket);
         logger->log(tablog::DEBUG, "ip: " + nodeInformation.first + " path: " + nodeInformation.second);
+
+        // INFO: Wait for at least one packet
+        while (!this->peerSessionController->hasPacket()) {}
+
+        ttp2::Packet::Packet receivedPacket;
+        bool hasFloatingPacketResponse = false;
+        int lastPeekedPacketIndex = 0;
+        while (!hasFloatingPacketResponse) {
+          // INFO: Check if all received Packets have already been checked
+          int receivedQueueSize = this->peerSessionController->receiveQueueSize();
+          if (receivedQueueSize > lastPeekedPacketIndex) {
+            for (int index = lastPeekedPacketIndex; index < receivedQueueSize; index++) {
+              ttp2::PeerSessionController::PacketInfo packetInfo = this->peerSessionController->peekReceivedQueue(index);
+              // INFO: Check if packet is from correct node
+              if (!packetInfo.ip.compare(addressedPacket.ip) && packetInfo.port-1 == addressedPacket.port) {
+                if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packetInfo.payloadType)) {
+                  receivedPacket = this->peerSessionController->popReceivedPacket(index).packet;
+                  hasFloatingPacketResponse = true;
+                  continue;
+                }
+              }
+              lastPeekedPacketIndex++;
+            }
+          }
+        }
+
+        // INFO: Concat tables
+        std::shared_ptr<arrow::Table> currentTable = std::get<ttp2::Packet::tdfs::CopyToLocal>(receivedPacket.payload).payload;
+        if (resultTable != nullptr) {
+          std::vector<std::shared_ptr<arrow::Table>> tables = {resultTable, currentTable};
+          arrow::ConcatenateTablesOptions options = arrow::ConcatenateTablesOptions::Defaults();
+          resultTable = arrow::ConcatenateTables(tables, options).ValueOrDie();
+        } else {
+          resultTable = currentTable;
+        }
       } else {
         // TODO: Get new replication at index.
         //       If there are no further replications throw an error to the cli
+        return {false, nullptr};
       }
-    }    
-    return true;
+    }
+    return {true, resultTable};
   }
 }

@@ -283,8 +283,7 @@ namespace tdfs {
 
       // INFO: check if required node is online
       int discoveredCount = count(computeNodeIps.begin(), computeNodeIps.end(), ip);
-      // if (discoveredCount > 0) {
-      if (true) {
+      if (discoveredCount > 0) {
         copyToLocal.fromFilePath = path;
         packet.payload = copyToLocal;
         addressedPacket.packet = packet;
@@ -296,7 +295,18 @@ namespace tdfs {
         std::mutex timeOutMutex;
         bool timedOut = false;
         std::thread timeOutThread([&timeOutMutex, &timedOut]() {
-          std::this_thread::sleep_for(std::chrono::milliseconds(10000));
+          int count = 100;
+          while (count >= 0) {
+            {
+              std::lock_guard<std::mutex> lock(timeOutMutex);
+              if (timedOut) {
+                count = 0;
+                break;
+              }
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            count--;
+          }
           std::lock_guard<std::mutex> lock(timeOutMutex);
           timedOut = true;
         });
@@ -341,6 +351,10 @@ namespace tdfs {
             timeOutThread.join();
           }
           continue;
+        }
+        {
+          std::lock_guard<std::mutex> lock(timeOutMutex);
+          timedOut = true;
         }
         if (timeOutThread.joinable()) {
           timeOutThread.join();

@@ -91,9 +91,17 @@ namespace tdfs {
         ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
         std::vector<std::string> discoveredComputeNodes = getComputeNodes();
         auto [status, resultTable] = fileDistributionManager.copyToLocal(copyToLocal.fromFilePath, discoveredComputeNodes);
-        copyToLocal.payload = resultTable;
+        if (status) {
+          copyToLocal.payload = resultTable;
+          addressedPacket.packet.payload = copyToLocal;
+        } else {
+          ttp2::Packet::tdfs::Error error;
+          error.requestId = copyToLocal.requestId;
+          error.status = false;
+          error.message = "File or directory does not exist";
+          addressedPacket.packet.payload = copyToLocal;
+        }
 
-        addressedPacket.packet.payload = copyToLocal;
         addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
         this->peerSessionController->sendPacket(addressedPacket);
       }

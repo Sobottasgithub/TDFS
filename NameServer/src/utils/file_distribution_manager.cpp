@@ -270,6 +270,11 @@ namespace tdfs {
     ttp2::Packet::tdfs::CopyToLocal copyToLocal;
 
     std::multimap<std::string, std::string> snippetNodeInformationCollection = this->fileLocationManager.copyToLocal(fromFilePath, 0);
+    // INFO ERROR: File or Directory does not exist
+    if (snippetNodeInformationCollection.size() == 0) {
+      return {false, nullptr};
+    }
+
     for (auto& [ip, directory] : snippetNodeInformationCollection) {
       // INFO: check if required node is online
       int discoveredCount = count(computeNodeIps.begin(), computeNodeIps.end(), ip);

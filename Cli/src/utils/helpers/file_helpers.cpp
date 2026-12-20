@@ -62,26 +62,26 @@ namespace tdfs::cli {
         if (outfile.is_open()) {
           outfile.close();
         } else {
-          std::runtime_error("File snippet could not be created!");
+          throw std::runtime_error("File snippet could not be created!");
         }
       } else {
-        std::runtime_error("File already exists!?");
+        throw std::runtime_error("File already exists!?");
       }
 
       // INFO: Store payload
       auto outfileResult = arrow::io::FileOutputStream::Open(filePath);
       if (!arrow::io::FileOutputStream::Open(filePath).ok()) {
-        std::runtime_error("Failed to open file!");
+        throw std::runtime_error("Failed to open file!");
       }
       std::shared_ptr<arrow::io::FileOutputStream> outfile = *outfileResult;
 
       arrow::csv::WriteOptions writeOptions = arrow::csv::WriteOptions::Defaults();
       if (!arrow::csv::WriteCSV(*table, writeOptions, outfile.get()).ok()) {
-        std::runtime_error("Failed to write Parquet table!");
+        throw std::runtime_error("Failed to write Parquet table!");
       }
 
       if (!outfile->Close().ok()) {
-        std::runtime_error("Failed to close file!");
+        throw std::runtime_error("Failed to close file!");
       }
       return true;
     }

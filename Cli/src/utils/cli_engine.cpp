@@ -116,7 +116,12 @@ namespace tdfs::cli {
     } else if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
       ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
       std::filesystem::path fallBackFileName = std::filesystem::path(copyToLocal.fromFilePath).filename();
-      helpers::storeFile(copyToLocal.toFilePath, fallBackFileName, copyToLocal.payload);
+
+      try {
+        helpers::storeFile(copyToLocal.toFilePath, fallBackFileName, copyToLocal.payload);
+      } catch (const std::runtime_error& error) {
+        std::cout << "\033[91m Failed:\033[0m " << error.what() << std::endl;
+      }
     }
   }
 

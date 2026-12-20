@@ -52,7 +52,7 @@ namespace tdfs::cli {
             ::add_history(stringQuery.c_str());
           }
         } else {
-          std::cout << "\033[45;101m ERROR:\033[0m Connect to TDFS node first!" << std::endl;
+          std::cout << "\033[91m Failed:\033[0m Connect to TDFS node first!" << std::endl;
           createCurrentPrompt("");
         }
       }
@@ -75,7 +75,9 @@ namespace tdfs::cli {
       }
       
     } catch (const std::invalid_argument& invalidArgument) {
-      std::cout << "\033[45;101m ERROR: \033[0m invalid argument " << invalidArgument.what() << std::endl;
+      std::cout << "\033[91m Failed:\033[0m invalid argument " << invalidArgument.what() << std::endl;
+    } catch (const std::runtime_error& runtimeError) {
+      std::cout << "\033[91m Failed:\033[0m runtime error " << runtimeError.what() << std::endl;
     }
   }
 
@@ -158,9 +160,9 @@ namespace tdfs::cli {
       int port = std::stoi(charPort);
       this->apiClient.connect(ipV4, port);
     } catch (const std::invalid_argument&) {
-      std::cout << "\033[45;101m ERROR: \033[0m Invalid Port" << std::endl;
+      std::cout << "\033[91m Failed:\033[0m Invalid Port" << std::endl;
     } catch (const std::out_of_range&) {
-      std::cout << "\033[45;101m ERROR: \033[0m Port does not exist" << std::endl;
+      std::cout << "\033[91m Failed:\033[0m Port does not exist" << std::endl;
     }
   }
 

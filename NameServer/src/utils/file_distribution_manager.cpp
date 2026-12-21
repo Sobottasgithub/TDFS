@@ -161,11 +161,9 @@ namespace tdfs {
     ttp2::PeerSessionController::AddressedPacket addressedPacket;
     addressedPacket.port = this->config.getNodePort();
     ttp2::Packet::tdfs::Mkdir mkdir;
-    mkdir.requestId = 0;
     mkdir.dirPath = realMkdirPath;
-    mkdir.status = false;
+    mkdir.createOnNode = true;
     ttp2::Packet::Packet packet;
-    packet.id = 0;
     packet.payload = mkdir;
     addressedPacket.packet = packet;
     for (std::string ip : computeNodeIps) {

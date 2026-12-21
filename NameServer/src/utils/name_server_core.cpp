@@ -60,7 +60,8 @@ namespace tdfs {
         this->peerSessionController->sendPacket(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
         ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
-        const auto [status, newDirPath] = fileDistributionManager.mkdir(mkdir.currentDirPath, mkdir.dirPath);
+        std::vector<std::string> discoveredComputeNodes = getComputeNodes();
+        const auto [status, newDirPath] = fileDistributionManager.mkdir(mkdir.currentDirPath, mkdir.dirPath, discoveredComputeNodes);
         mkdir.status = status;
         mkdir.currentDirPath = newDirPath;
         mkdir.dirPath = newDirPath;

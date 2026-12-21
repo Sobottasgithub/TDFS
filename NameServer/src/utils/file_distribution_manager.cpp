@@ -274,108 +274,110 @@ namespace tdfs {
     std::vector<FileLocationManager::Snippet> snippets = this->fileLocationManager.getSnippets(fromFilePath);
     int replicationIndex = 0;
     for (int snippetIndex = 0; snippetIndex < snippets.size(); snippetIndex++) {
-      // TODO: Check that replicationIndex < replications.size
-      auto [status, ip, path] = this->fileLocationManager.selectReplication(fromFilePath, snippetIndex, replicationIndex);
-      // INFO ERROR: File or Directory does not exist
-      if (!status) {
-        return {false, nullptr};
-      }
-
-      // INFO: check if required node is online
-      int discoveredCount = count(computeNodeIps.begin(), computeNodeIps.end(), ip);
-      if (discoveredCount > 0) {
-        copyToLocal.fromFilePath = path;
-        packet.payload = copyToLocal;
-        addressedPacket.packet = packet;
-        addressedPacket.ip = ip;
-        this->peerSessionController->sendPacket(addressedPacket);
-        logger->log(tablog::DEBUG, "ip: " + ip + " path: " + path);
-
-        // INFO: Wait for at least one packet
-        std::mutex timeOutMutex;
-        bool timedOut = false;
-        std::thread timeOutThread([&timeOutMutex, &timedOut]() {
-          int count = 100;
-          while (count >= 0) {
-            {
-              std::lock_guard<std::mutex> lock(timeOutMutex);
-              if (timedOut) {
-                count = 0;
-                break;
-              }
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-            count--;
-          }
-          std::lock_guard<std::mutex> lock(timeOutMutex);
-          timedOut = true;
-        });
-
-        while (!this->peerSessionController->hasPacket()) {
-          std::lock_guard<std::mutex> lock(timeOutMutex);
-          if (timedOut) {
-            break;
-          }
+      if (snippetIndex < this->fileLocationManager.getReplications(fromFilePath, snippetIndex).size()) {
+        // TODO: Check that replicationIndex < replications.size
+        auto [status, ip, path] = this->fileLocationManager.selectReplication(fromFilePath, snippetIndex, replicationIndex);
+        // INFO ERROR: File or Directory does not exist
+        if (!status) {
+          return {false, nullptr};
         }
 
-        ttp2::Packet::Packet receivedPacket;
-        bool hasFloatingPacketResponse = false;
-        int lastPeekedPacketIndex = 0;
-        while (!hasFloatingPacketResponse) {
-          // INFO: Check if all received Packets have already been checked
-          int receivedQueueSize = this->peerSessionController->receiveQueueSize();
-          if (receivedQueueSize > lastPeekedPacketIndex) {
-            for (int index = lastPeekedPacketIndex; index < receivedQueueSize; index++) {
-              ttp2::PeerSessionController::PacketInfo packetInfo = this->peerSessionController->peekReceivedQueue(index);
-              // INFO: Check if packet is from correct node
-              if (!packetInfo.ip.compare(addressedPacket.ip) && packetInfo.port-1 == addressedPacket.port) {
-                if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packetInfo.payloadType)) {
-                  receivedPacket = this->peerSessionController->popReceivedPacket(index).packet;
-                  hasFloatingPacketResponse = true;
+        // INFO: check if required node is online
+        int discoveredCount = count(computeNodeIps.begin(), computeNodeIps.end(), ip);
+        if (discoveredCount > 0) {
+          copyToLocal.fromFilePath = path;
+          packet.payload = copyToLocal;
+          addressedPacket.packet = packet;
+          addressedPacket.ip = ip;
+          this->peerSessionController->sendPacket(addressedPacket);
+          logger->log(tablog::DEBUG, "ip: " + ip + " path: " + path);
+
+          // INFO: Wait for at least one packet
+          std::mutex timeOutMutex;
+          bool timedOut = false;
+          std::thread timeOutThread([&timeOutMutex, &timedOut]() {
+            int count = 100;
+            while (count >= 0) {
+              {
+                std::lock_guard<std::mutex> lock(timeOutMutex);
+                if (timedOut) {
+                  count = 0;
+                  break;
                 }
               }
-              lastPeekedPacketIndex++;
+              std::this_thread::sleep_for(std::chrono::milliseconds(100));
+              count--;
+            }
+            std::lock_guard<std::mutex> lock(timeOutMutex);
+            timedOut = true;
+          });
+
+          while (!this->peerSessionController->hasPacket()) {
+            std::lock_guard<std::mutex> lock(timeOutMutex);
+            if (timedOut) {
+              break;
             }
           }
-          std::lock_guard<std::mutex> lock(timeOutMutex);
-          if (timedOut) {
-            break;
-          }
-        }
 
-        if (timedOut) {
-          logger->log(tablog::WARNING, "Node " + ip + " timed out");
-          replicationIndex++;
-          snippetIndex--;
+          ttp2::Packet::Packet receivedPacket;
+          bool hasFloatingPacketResponse = false;
+          int lastPeekedPacketIndex = 0;
+          while (!hasFloatingPacketResponse) {
+            // INFO: Check if all received Packets have already been checked
+            int receivedQueueSize = this->peerSessionController->receiveQueueSize();
+            if (receivedQueueSize > lastPeekedPacketIndex) {
+              for (int index = lastPeekedPacketIndex; index < receivedQueueSize; index++) {
+                ttp2::PeerSessionController::PacketInfo packetInfo = this->peerSessionController->peekReceivedQueue(index);
+                // INFO: Check if packet is from correct node
+                if (!packetInfo.ip.compare(addressedPacket.ip) && packetInfo.port-1 == addressedPacket.port) {
+                  if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packetInfo.payloadType)) {
+                    receivedPacket = this->peerSessionController->popReceivedPacket(index).packet;
+                    hasFloatingPacketResponse = true;
+                  }
+                }
+                lastPeekedPacketIndex++;
+              }
+            }
+            std::lock_guard<std::mutex> lock(timeOutMutex);
+            if (timedOut) {
+              break;
+            }
+          }
+
+          if (timedOut) {
+            logger->log(tablog::WARNING, "Node " + ip + " timed out");
+            replicationIndex++;
+            snippetIndex--;
+            if (timeOutThread.joinable()) {
+              timeOutThread.join();
+            }
+            continue;
+          }
+          {
+            std::lock_guard<std::mutex> lock(timeOutMutex);
+            timedOut = true;
+          }
           if (timeOutThread.joinable()) {
             timeOutThread.join();
           }
-          continue;
-        }
-        {
-          std::lock_guard<std::mutex> lock(timeOutMutex);
-          timedOut = true;
-        }
-        if (timeOutThread.joinable()) {
-          timeOutThread.join();
-        }
 
-        // INFO: Concat tables
-        std::shared_ptr<arrow::Table> currentTable = std::get<ttp2::Packet::tdfs::CopyToLocal>(receivedPacket.payload).payload;
-        if (resultTable != nullptr) {
-          std::vector<std::shared_ptr<arrow::Table>> tables = {resultTable, currentTable};
-          arrow::ConcatenateTablesOptions options = arrow::ConcatenateTablesOptions::Defaults();
-          resultTable = arrow::ConcatenateTables(tables, options).ValueOrDie();
+          // INFO: Concat tables
+          std::shared_ptr<arrow::Table> currentTable = std::get<ttp2::Packet::tdfs::CopyToLocal>(receivedPacket.payload).payload;
+          if (resultTable != nullptr) {
+            std::vector<std::shared_ptr<arrow::Table>> tables = {resultTable, currentTable};
+            arrow::ConcatenateTablesOptions options = arrow::ConcatenateTablesOptions::Defaults();
+            resultTable = arrow::ConcatenateTables(tables, options).ValueOrDie();
+          } else {
+            resultTable = currentTable;
+          }
+          replicationIndex = 0;
         } else {
-          resultTable = currentTable;
+          // INFO: Try next replication
+          logger->log(tablog::WARNING, "Node " + ip + " was not reachable. Trying next replication.");
+          replicationIndex++;
+          snippetIndex--;
         }
-        replicationIndex = 0;
-      } else {
-        // INFO: Try next replication
-        logger->log(tablog::WARNING, "Node " + ip + " was not reachable. Trying next replication.");
-        replicationIndex++;
-        snippetIndex--;
-      }  
+      }
     }
     return {true, resultTable};
   }

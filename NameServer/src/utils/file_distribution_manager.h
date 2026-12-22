@@ -37,6 +37,8 @@ namespace tdfs {
       std::filesystem::path getUniqueFileName(std::filesystem::path fileName);
       std::tuple<bool, std::string> rmFile(const std::filesystem::path path);
       std::tuple<bool, std::string> rmDir(const std::filesystem::path path, std::vector<std::string> computeNodeIps);
+
+      void setNextNodeReplicationIndex(int &nodeReplicationDistributionIndex, const int computeNodeIpCount);
   };
 }
 

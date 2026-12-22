@@ -82,11 +82,12 @@ namespace tdfs {
           
           this->fileLocationManager.createReplication(newFileName, snippetIndex, snippetFilePath, nodeIpV4);
 
-          if (nodeReplicationDistributionIndex + 1 == computeNodeIps.size()) {
-            nodeReplicationDistributionIndex = 0;
-          } else {
-            nodeReplicationDistributionIndex++;
-          }
+          setNextNodeReplicationIndex(nodeReplicationDistributionIndex, computeNodeIps.size());
+        }
+
+        // INFO: Ensure even node distribution
+        if (computeNodeIps.size() % 2 == 0) {
+          setNextNodeReplicationIndex(nodeReplicationDistributionIndex, computeNodeIps.size());
         }
 
         snippetIndex++;
@@ -395,5 +396,13 @@ namespace tdfs {
       }
     }
     return {true, resultTable};
+  }
+
+  void FileDistributionManager::setNextNodeReplicationIndex(int &nodeReplicationDistributionIndex, const int computeNodeIpCount) {
+    if (nodeReplicationDistributionIndex + 1 == computeNodeIpCount) {
+      nodeReplicationDistributionIndex = 0;
+    } else {
+      nodeReplicationDistributionIndex++;
+    }
   }
 }

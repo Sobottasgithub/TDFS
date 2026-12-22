@@ -143,7 +143,7 @@ namespace tdfs {
             std::filesystem::path toFilePath(copyFromLocal.toFilePath);
             realPath = (*sharedSessionVariables->currentDir / toFilePath).lexically_normal();
 
-            if (!realPath.has_filename()) {
+            if (!realPath.has_extension()) {
               std::filesystem::path fromFilePath(copyFromLocal.fromFilePath);
               realPath = (realPath / fromFilePath.filename()).lexically_normal();
             }

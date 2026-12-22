@@ -34,11 +34,15 @@ namespace {
     if (genericCommand.flags.size() > 0)
       throw std::invalid_argument("CopyFromLocal unsupported flag(s)");
 
-    if (genericCommand.values.size() > 1 || genericCommand.values.size() < 1)
+    if (genericCommand.values.size() > 2 || genericCommand.values.size() < 1)
       throw std::invalid_argument("CopyFromLocal supports only one value: path");
 
     std::filesystem::path filePath = std::filesystem::path(genericCommand.values.at(0));
-    copyFromLocal.filePath = filePath.filename();
+    copyFromLocal.fromFilePath = filePath.filename();
+
+    if (genericCommand.values.size() >= 2) {
+      copyFromLocal.toFilePath = genericCommand.values.at(1);
+    }
 
     std::shared_ptr<arrow::Table> file = tdfs::cli::helpers::openFile(filePath);
     copyFromLocal.start = 0;

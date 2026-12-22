@@ -1,5 +1,6 @@
 #include "api_server.h"
 
+#include <cstdlib>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -136,8 +137,19 @@ namespace tdfs {
           std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
           ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
 
-          std::filesystem::path copyFromLocalPath(copyFromLocal.fromFilePath);
-          std::filesystem::path realPath = (*sharedSessionVariables->currentDir / copyFromLocalPath).lexically_normal();
+          std::filesystem::path realPath = *sharedSessionVariables->currentDir;
+          if (!copyFromLocal.toFilePath.empty()) {
+            std::filesystem::path toFilePath(copyFromLocal.toFilePath);
+            realPath = (*sharedSessionVariables->currentDir / toFilePath).lexically_normal();
+
+            if (!realPath.has_filename()) {
+              std::filesystem::path fromFilePath(copyFromLocal.fromFilePath);
+              realPath = (realPath / fromFilePath.filename()).lexically_normal();
+            }
+          } else {
+            std::filesystem::path copyFromLocalPath(copyFromLocal.fromFilePath);
+            realPath = (realPath / copyFromLocalPath).lexically_normal();
+          }
           copyFromLocal.fromFilePath = realPath; 
           packet.payload = copyFromLocal;
         }

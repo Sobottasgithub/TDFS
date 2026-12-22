@@ -68,7 +68,7 @@ namespace tdfs {
 
           // INFO: Create Node Packet
           ttp2::Packet::tdfs::CopyFromLocal copyFromLocal;
-          copyFromLocal.filePath = snippetFilePath;
+          copyFromLocal.fromFilePath = snippetFilePath;
           copyFromLocal.start = offset;
           copyFromLocal.end = (offset + currentBatchSize - 1);
           copyFromLocal.payload = slicedTableBlock;

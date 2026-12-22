@@ -31,11 +31,11 @@ namespace tdfs {
   }
 
   void FileManager::storeFile(ttp2::Packet::tdfs::CopyFromLocal copyFromLocal) {
-    logger->log(tablog::INFO, "File: " + copyFromLocal.filePath +
+    logger->log(tablog::INFO, "File: " + copyFromLocal.fromFilePath +
                               " Start: " + std::to_string(copyFromLocal.start) +
                               " End: " + std::to_string(copyFromLocal.end));
 
-    std::filesystem::path indirectDataDirPath(copyFromLocal.filePath);
+    std::filesystem::path indirectDataDirPath(copyFromLocal.fromFilePath);
     if (indirectDataDirPath.is_absolute()) {
       indirectDataDirPath = indirectDataDirPath.relative_path();
     }

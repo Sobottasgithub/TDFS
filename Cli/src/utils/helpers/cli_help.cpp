@@ -22,7 +22,7 @@ namespace tdfs::cli {
     CommandHelp cdCommandHelp = {"Change directory", "cd", "[DIRECTORY]"};
     commandHelpCollection.emplace_back(cdCommandHelp);
 
-    CommandHelp copyFromLocalCommandHelp = {"Copy from local", "copyFromLocal", "[CSV FILE PATH]"};
+    CommandHelp copyFromLocalCommandHelp = {"Copy from local", "copyFromLocal", "[FROM FILE PATH] [TARGET FILE PATH]"};
     commandHelpCollection.emplace_back(copyFromLocalCommandHelp);
 
     CommandHelp mkdirCommandHelp = {"Make directory", "mkdir", "[DIRECTORY]"};

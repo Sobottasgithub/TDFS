@@ -69,7 +69,8 @@ namespace tdfs::cli {
           || std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)
           || std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)
           || std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)
-          || std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
+          || std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)
+          || std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload)) {
         while (!this->apiClient.hasResponse()) {}
         handleResponse(this->apiClient.popResonse());
       }

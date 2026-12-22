@@ -29,7 +29,11 @@ namespace tdfs {
 
   bool FileDistributionManager::addFile(std::shared_ptr<arrow::Table> inputFile, const std::filesystem::path fileName, std::vector<std::string> computeNodeIps) {
     std::filesystem::path newFileName = getUniqueFileName(fileName);
-    this->fileLocationManager.createFile(newFileName);
+    bool status = this->fileLocationManager.createFile(newFileName);
+
+    if (!status) {
+      return false;
+    }
 
     int currentReplicationCount = config.getReplications();
     if (computeNodeIps.size() < currentReplicationCount) {

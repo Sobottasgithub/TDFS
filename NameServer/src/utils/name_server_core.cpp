@@ -46,7 +46,15 @@ namespace tdfs {
         ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
 
         std::vector<std::string> discoveredComputeNodes = getComputeNodes();
-        fileDistributionManager.addFile(copyFromLocal.payload, copyFromLocal.fromFilePath, discoveredComputeNodes);
+        bool status = fileDistributionManager.addFile(copyFromLocal.payload, copyFromLocal.fromFilePath, discoveredComputeNodes);
+
+        ttp2::Packet::tdfs::Error error;
+        error.requestId = copyFromLocal.requestId;
+        error.message = "Dir does not exist";
+        error.status = status;
+        addressedPacket.packet.payload = error;
+        addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
+        this->peerSessionController->sendPacket(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Ls>(packet.payload)) {
         ttp2::Packet::tdfs::Ls ls = std::get<ttp2::Packet::tdfs::Ls>(packet.payload);
         auto [status, content] = fileDistributionManager.ls(ls.directory);

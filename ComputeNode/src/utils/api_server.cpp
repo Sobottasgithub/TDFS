@@ -136,6 +136,7 @@ namespace tdfs {
         {
           std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
           ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
+          copyFromLocal.requestId = clientSocket;
 
           std::filesystem::path realPath = *sharedSessionVariables->currentDir;
           if (!copyFromLocal.toFilePath.empty()) {

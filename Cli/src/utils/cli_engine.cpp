@@ -1,13 +1,13 @@
 #include "cli_engine.h"
 
-#include <client_session_controller.h>
+#include <ttp2/client_session_controller.h>
+#include <ttp2/packet_types.h>
+#include <ttp2/tdfs_packet_types.h>
 #include <filesystem>
 #include <iostream>
-#include <packet_types.h>
 #include <readline/readline.h>
 #include <readline/history.h>
 #include <string>
-#include <tdfs_packet_types.h>
 #include <variant>
 
 #include "tokenizer.h"

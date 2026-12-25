@@ -1,7 +1,7 @@
 #ifndef INTERPRETER_H
 #define INTERPRETER_H
 
-#include <packet_types.h>
+#include <ttp2/packet_types.h>
 #include "tokenizer.h"
 
 namespace tdfs::cli::interpreter {

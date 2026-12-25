@@ -4,9 +4,10 @@
 #include "helpers/file_helpers.h"
 
 #include <filesystem>
-#include <packet_types.h>
 #include <stdexcept>
-#include <tdfs_packet_types.h>
+
+#include <ttp2/packet_types.h>
+#include <ttp2/tdfs_packet_types.h>
 
 namespace {
   ttp2::Packet::tdfs::Ls interpretLs(tdfs::cli::tokenizer::GenericCommand genericCommand) {

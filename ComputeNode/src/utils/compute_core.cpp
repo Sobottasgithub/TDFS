@@ -2,13 +2,14 @@
 
 #include "config/config.h"
 
+#include <ttp2/network_helpers.h>
+#include <ttp2/packet_types.h>
+#include <ttp2/tdfs_packet_types.h>
+
 #include <mutex>
-#include <network_helpers.h>
-#include <packet_types.h>
 #include <client_discovery.h>
 #include <string>
 #include <tablog.h>
-#include <tdfs_packet_types.h>
 #include <thread>
 #include <algorithm>
 

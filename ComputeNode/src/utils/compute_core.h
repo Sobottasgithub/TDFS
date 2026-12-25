@@ -6,8 +6,8 @@
 #include <client_discovery.h>
 #include <memory>
 #include <map>
-#include <packet_types.h>
-#include <peer_session_controller.h>
+#include <ttp2/packet_types.h>
+#include <ttp2/peer_session_controller.h>
 #include <condition_variable>
 
 #include <tablog.h>

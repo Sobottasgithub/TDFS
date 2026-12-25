@@ -11,11 +11,12 @@
 #include <arrow/io/api.h>
 #include <arrow/api.h>
 #include <arrow/csv/api.h>
-
 #include <stdexcept>
+
+#include <ttp2/tdfs_packet_types.h>
+
 #include <tablog.h>
 #include <tablog_registry.h>
-#include <tdfs_packet_types.h>
 
 namespace tdfs {
   FileManager::FileManager() {

@@ -3,7 +3,7 @@
 
 #include "compute_core.h"
 
-#include <server_session_controller.h>
+#include <ttp2/server_session_controller.h>
 
 #include <string>
 #include <memory>

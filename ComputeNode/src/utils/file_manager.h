@@ -2,10 +2,11 @@
 #define FILE_MANAGER_H
 
 #include <filesystem>
-#include <packet_types.h>
+
+#include <ttp2/packet_types.h>
+#include <ttp2/tdfs_packet_types.h>
 
 #include <tablog.h>
-#include <tdfs_packet_types.h>
 
 namespace tdfs {
   class FileManager {

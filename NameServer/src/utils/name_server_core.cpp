@@ -65,11 +65,14 @@ namespace tdfs {
         this->peerSessionController->sendPacket(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
         ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
-        std::vector<std::string> discoveredComputeNodes = getComputeNodes();
-        const auto [status, newDirPath] = fileDistributionManager.mkdir(mkdir.currentDirPath, mkdir.dirPath, discoveredComputeNodes);
+        const auto [status, newDirPath] = fileDistributionManager.mkdir(mkdir.currentDirPath, mkdir.dirPath);
+
         mkdir.status = status;
         mkdir.currentDirPath = newDirPath;
         mkdir.dirPath = newDirPath;
+        mkdir.nodeIps = getComputeNodes();
+        mkdir.nodePort = addressedPacket.port - 1;
+
         addressedPacket.packet.payload = mkdir;
         addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
         this->peerSessionController->sendPacket(addressedPacket);

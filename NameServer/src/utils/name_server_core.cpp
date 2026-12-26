@@ -48,7 +48,6 @@ namespace tdfs {
         bool status = fileDistributionManager.addFile(copyFromLocal.payload, copyFromLocal.fromFilePath, discoveredComputeNodes);
 
         ttp2::Packet::tdfs::Error error;
-        error.requestId = copyFromLocal.requestId;
         error.message = "Dir does not exist";
         error.status = status;
         addressedPacket.packet.payload = error;
@@ -58,7 +57,6 @@ namespace tdfs {
         ttp2::Packet::tdfs::Ls ls = std::get<ttp2::Packet::tdfs::Ls>(packet.payload);
         auto [status, content] = fileDistributionManager.ls(ls.directory);
         ttp2::Packet::tdfs::LsSolution lsSolution;
-        lsSolution.requestId = ls.requestId;
         lsSolution.content = content;
         lsSolution.status = status;
 
@@ -89,7 +87,6 @@ namespace tdfs {
         std::vector<std::string> discoveredComputeNodes = getComputeNodes();
         auto [status, message] = fileDistributionManager.rm(rm.path, rm.recursive, discoveredComputeNodes);
         ttp2::Packet::tdfs::Error error;
-        error.requestId = rm.requestId;
         error.status = status;
         error.message = message;
         addressedPacket.packet.payload = error;
@@ -104,7 +101,6 @@ namespace tdfs {
           addressedPacket.packet.payload = copyToLocal;
         } else {
           ttp2::Packet::tdfs::Error error;
-          error.requestId = copyToLocal.requestId;
           error.status = false;
           error.message = "File or directory does not exist";
           addressedPacket.packet.payload = error;

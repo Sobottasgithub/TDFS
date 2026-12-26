@@ -123,7 +123,7 @@ namespace tdfs {
 
   void ApiServer::sendRequestSession(std::shared_ptr<SharedSessionVariables> sharedSessionVariables) {
     std::shared_ptr<ttp2::ServerSessionController> serverSessionController = sharedSessionVariables->serverSessionController;
-    int clientSocket = sharedSessionVariables->clientSocket;
+    const int clientSocket = sharedSessionVariables->clientSocket;
     
     while (serverSessionController->isConnected()) {
       ttp2::Packet::Packet packet = serverSessionController->popRequest();
@@ -131,12 +131,12 @@ namespace tdfs {
         return;
       }
       this->logger->log(tablog::DEBUG, "Received packet id: " + std::to_string(packet.id));
+      packet.requestId = clientSocket;
 
       if (std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload)) {
         {
           std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
           ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
-          copyFromLocal.requestId = clientSocket;
 
           std::filesystem::path realPath = *sharedSessionVariables->currentDir;
           if (!copyFromLocal.toFilePath.empty()) {
@@ -160,7 +160,6 @@ namespace tdfs {
         {
           std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
           ttp2::Packet::tdfs::Ls ls = std::get<ttp2::Packet::tdfs::Ls>(packet.payload);
-          ls.requestId = clientSocket;
           if (ls.directory.size() == 0) {
             ls.directory = sharedSessionVariables->currentDir->string();
           } else {
@@ -180,7 +179,6 @@ namespace tdfs {
         {
           std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
           ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
-          mkdir.requestId = clientSocket;
           mkdir.currentDirPath = sharedSessionVariables->currentDir->string();
           packet.payload = mkdir;
         }
@@ -190,7 +188,6 @@ namespace tdfs {
         {
           std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
           ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
-          cd.requestId = clientSocket;
           cd.currentDirPath = sharedSessionVariables->currentDir->string();
           packet.payload = cd;
         }
@@ -200,7 +197,6 @@ namespace tdfs {
         {
           std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
           ttp2::Packet::tdfs::Rm rm = std::get<ttp2::Packet::tdfs::Rm>(packet.payload);
-          rm.requestId = clientSocket;
           rm.path = (*sharedSessionVariables->currentDir / std::filesystem::path(rm.path)).lexically_normal();
           packet.payload = rm;
         }
@@ -210,7 +206,6 @@ namespace tdfs {
         {
           std::lock_guard<std::mutex> lock(sharedSessionVariables->currentDirMutex);
           ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
-          copyToLocal.requestId = clientSocket;
           copyToLocal.fromFilePath = (*sharedSessionVariables->currentDir / std::filesystem::path(copyToLocal.fromFilePath)).lexically_normal();
           packet.payload = copyToLocal;
         }

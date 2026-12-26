@@ -115,17 +115,17 @@ namespace tdfs {
         this->fileManager->storeFile(copyFromLocal);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::LsSolution>(packet.payload)) {
         ttp2::Packet::tdfs::LsSolution lsSolution = std::get<ttp2::Packet::tdfs::LsSolution>(packet.payload);
-        pushSolutionToApiSocket(lsSolution.requestId, packet);
+        pushSolutionToApiSocket(packet.requestId, packet);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
         ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
         if (mkdir.createOnNode) {
           this->fileManager->createDirectory(mkdir.dirPath);
         } else {
-          pushSolutionToApiSocket(mkdir.requestId, packet);
+          pushSolutionToApiSocket(packet.requestId, packet);
         }
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
         ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
-        pushSolutionToApiSocket(cd.requestId, packet);
+        pushSolutionToApiSocket(packet.requestId, packet);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::FloatingNode>(packet.payload)) {
         ttp2::Packet::tdfs::FloatingNode floatingNode = std::get<ttp2::Packet::tdfs::FloatingNode>(packet.payload);
         tdfs::Config& config = tdfs::Config::getInstance();
@@ -144,13 +144,13 @@ namespace tdfs {
         }
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Error>(packet.payload)) {
         ttp2::Packet::tdfs::Error error = std::get<ttp2::Packet::tdfs::Error>(packet.payload);
-        pushSolutionToApiSocket(error.requestId, packet);
+        pushSolutionToApiSocket(packet.requestId, packet);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
         ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
 
         // INFO: If the toFilePath is provided by the Name node it is supposed to be handed back to the cli
         if (copyToLocal.toFilePath.compare("")) {
-          pushSolutionToApiSocket(copyToLocal.requestId, packet);
+          pushSolutionToApiSocket(packet.requestId, packet);
           continue;
         }
 

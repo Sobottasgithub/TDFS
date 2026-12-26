@@ -4,18 +4,19 @@
 #include <arrow/csv/options.h>
 #include <arrow/io/api.h>
 #include <arrow/api.h>
-
 #include <arrow/table.h>
+
 #include <chrono>
 #include <filesystem>
 #include <memory>
 #include <mutex>
-#include <packet_types.h>
-#include <peer_session_controller.h>
 #include <string>
+
+#include <ttp2/packet_types.h>
+#include <ttp2/tdfs_packet_types.h>
+
 #include <tablog.h>
 #include <tablog_registry.h>
-#include <tdfs_packet_types.h>
 
 namespace tdfs {
   FileDistributionManager::FileDistributionManager(std::shared_ptr<ttp2::PeerSessionController> peerSessionController) {

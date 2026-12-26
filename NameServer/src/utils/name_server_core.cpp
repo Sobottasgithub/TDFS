@@ -1,19 +1,18 @@
 #include "name_server_core.h"
-
-#include <network_helpers.h>
-#include <packet_types.h>
-#include <peer_session_controller.h>
-#include <string>
-#include <tablog.h>
-#include <tdfs_packet_types.h>
-#include <thread>
-#include <filesystem>
-
 #include "config/config.h"
 #include "file_distribution_manager.h"
 
-#include <tablog_registry.h>
+#include <ttp2/network_helpers.h>
+#include <ttp2/packet_types.h>
+#include <ttp2/tdfs_packet_types.h>
+
+#include <string>
+#include <thread>
+#include <filesystem>
 #include <variant>
+
+#include <tablog_registry.h>
+#include <tablog.h>
 
 namespace tdfs {
   NameServer::NameServer() {

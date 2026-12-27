@@ -29,6 +29,12 @@ namespace tdfs {
         std::string storageNodeIpv4;
       };
 
+    struct Meta {
+      unsigned int mode;
+      long long mtime;
+      unsigned long long size; // 0 for dirs
+    };
+
       FileLocationManager();
 
       bool createFile(const std::string &fileName);

@@ -35,6 +35,9 @@ namespace tdfs {
       unsigned long long size; // 0 for dirs
     };
 
+      static constexpr unsigned int DEFAULT_FILE_MODE = 0100644;
+      static constexpr unsigned int DEFAULT_DIR_MODE = 040755;
+
       FileLocationManager();
 
       bool createFile(const std::string &fileName);
@@ -55,6 +58,7 @@ namespace tdfs {
       [[nodiscard]] std::tuple<bool, std::string> rmFile(const std::filesystem::path &filePath);
       bool rmDir(const std::filesystem::path &dirPath);
       [[nodiscard]] std::tuple<bool, std::string, std::string> selectReplication(const std::filesystem::path &filePath, int snippetIndex, int replicationIndex) const;
+      [[nodiscard]] Meta getMeta(const std::filesystem::path &path) const;
 
     private:
       std::shared_ptr<tablog::Tablog> logger;
@@ -64,6 +68,7 @@ namespace tdfs {
       void initXmlFile(const std::filesystem::path& fileInformationDir);
       bool storeXmlFile() const;
       [[nodiscard]] std::tuple<bool, pugi::xml_node> traverseToDir(const std::filesystem::path& dirPath) const;
+      void touchMeta(pugi::xml_node &node) const;
   };
 }
 

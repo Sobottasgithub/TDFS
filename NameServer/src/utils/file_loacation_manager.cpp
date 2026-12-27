@@ -61,7 +61,7 @@ namespace tdfs {
 
     if (pugi::xml_node meta = node.child("Meta"); !meta) {
       meta = node.append_child("Meta");
-      meta.append_attribute("mode") = std::string(node.name()) == "Dir" ? DEFAULT_DIR_MODE : DEFAULT_FILE_MODE;
+      meta.append_attribute("mode") = std::string(node.name()) != "File" ? DEFAULT_DIR_MODE : DEFAULT_FILE_MODE;
       meta.append_attribute("mtime") = now;
     } else meta.attribute("mtime").set_value(now);
   }
@@ -518,13 +518,21 @@ namespace tdfs {
     Meta meta{};
     if (this->xmlFile.empty()) return meta;
 
-    auto [status, currentNode] = traverseToDir(path.parent_path());
-    if (!status) return meta;
+    pugi::xml_node node;
+    bool isFile = false;
 
-    const std::string realName = path.filename().string();
-    pugi::xml_node node = currentNode.select_node(("File[@name='" + realName + "']").c_str()).node();
-    const bool isFile = node;
-    if (!isFile) node = currentNode.select_node(("Dir[@name='" + realName + "']").c_str()).node();
+    // see special logic for root https://en.cppreference.com/cpp/filesystem/path/parent_path
+    if (path.parent_path() == path) {
+      node = this->xmlFile.child("Files");
+    } else {
+      auto [status, currentNode] = traverseToDir(path.parent_path());
+      if (!status) return meta;
+
+      const std::string realName = path.filename().string();
+      node = currentNode.select_node(("File[@name='" + realName + "']").c_str()).node();
+      isFile = node;
+      if (!isFile) node = currentNode.select_node(("Dir[@name='" + realName + "']").c_str()).node();
+    }
 
     if (!node) return meta;
 

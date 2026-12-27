@@ -32,7 +32,8 @@ namespace tdfs {
     struct Meta {
       unsigned int mode;
       long long mtime;
-      unsigned long long size; // 0 for dirs
+      // FIXME: for FUSE we need a source of truth for the byte count of a file.
+      unsigned long long size; // 0 for dirs; row count (Snippet::size), not bytes
     };
 
       static constexpr unsigned int DEFAULT_FILE_MODE = 0100644;

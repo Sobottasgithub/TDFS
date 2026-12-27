@@ -3,3 +3,4 @@ build/
 result
 *.patch
 .idea/
+.clion-nix/

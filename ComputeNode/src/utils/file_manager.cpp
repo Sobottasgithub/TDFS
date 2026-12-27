@@ -119,7 +119,7 @@ namespace tdfs {
       filePath = filePath.relative_path();
     }
     filePath = (this->rootFilePath / filePath).lexically_normal();
-    std::filesystem::remove(filePath);
+    return std::filesystem::remove(filePath);
   }
 
   bool FileManager::rmDir(std::filesystem::path dirPath) {
@@ -127,7 +127,10 @@ namespace tdfs {
       dirPath = dirPath.relative_path();
     }
     dirPath = (this->rootFilePath / dirPath).lexically_normal();
-    std::filesystem::remove_all(dirPath);
+    if (std::filesystem::remove_all(dirPath) > 0) {
+      return true;
+    }
+    return false;
   }
 
   void FileManager::loadFile(ttp2::Packet::tdfs::CopyToLocal* copyToLocal) {

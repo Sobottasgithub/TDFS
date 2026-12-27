@@ -13,6 +13,7 @@
 #include <string>
 
 #include <ttp2/packet_types.h>
+#include <ttp2/peer_session_controller.h>
 #include <ttp2/tdfs_packet_types.h>
 
 #include <tablog.h>
@@ -179,10 +180,42 @@ namespace tdfs {
     ttp2::PeerSessionController::AddressedPacket mkdirAddressedPacket;
     mkdirAddressedPacket.packet = mkdirPacket;
     mkdirAddressedPacket.port = this->config.getNodePort();
+
     for (const std::string& computeNodeIp : nodeIps) {
       mkdirAddressedPacket.ip = computeNodeIp;
       this->peerSessionController->sendPacket(mkdirAddressedPacket);
-      // TODO: get confirmation from compute node
+      const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+
+      bool hasFloatingPacketResponse = false;
+      int matchingPacketIndex = -1;
+      while (std::chrono::steady_clock::now() < deadline) {
+        int receivedQueueSize = this->peerSessionController->receiveQueueSize();
+        for (int index = 0; index < receivedQueueSize; index++) {
+          ttp2::PeerSessionController::PacketInfo packetInfo = this->peerSessionController->peekReceivedQueue(index);
+          if (packetInfo.ip == mkdirAddressedPacket.ip &&
+              packetInfo.port - 1 == mkdirAddressedPacket.port &&
+              packetInfo.processId == mkdirAddressedPacket.packet.processId) {
+            matchingPacketIndex = index;
+            hasFloatingPacketResponse = true;
+            break;
+          }
+        }
+
+        if (hasFloatingPacketResponse) {
+          break;
+        }
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      }
+
+      if (!hasFloatingPacketResponse) {
+        logger->log(tablog::WARNING, "Node " + mkdirAddressedPacket.ip + " timed out");
+        continue;
+      }
+
+      this->peerSessionController->popReceivedPacket(matchingPacketIndex);
+      logger->log(tablog::INFO,"Mkdir on " + mkdirAddressedPacket.ip + " successful!"
+      );
     }
 
     return {this->fileLocationManager.mkdir(realMkdirPath), realMkdirPath};

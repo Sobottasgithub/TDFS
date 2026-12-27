@@ -124,6 +124,12 @@ namespace tdfs {
         ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
         if (mkdir.createOnNode) {
           this->fileManager->createDirectory(mkdir.dirPath);
+          mkdir.status = true;// TODO: this->fileManager returns if createDirectory worked
+          packet.payload = mkdir;
+          addressedPacket.packet = packet;
+          addressedPacket.port = addressedPacket.port-1;
+          this->peerSessionController->sendPacket(addressedPacket);
+          logger->log(tablog::DEBUG, "Confirm!");
         } else {
           pushSolutionToApiSocket(packet.requestId, packet);
         }

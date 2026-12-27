@@ -18,6 +18,7 @@
 
 #include <tablog.h>
 #include <tablog_registry.h>
+#include <variant>
 
 namespace tdfs {
   FileDistributionManager::FileDistributionManager(std::shared_ptr<ttp2::PeerSessionController> peerSessionController) {
@@ -310,8 +311,7 @@ namespace tdfs {
     std::vector<FileLocationManager::Snippet> snippets = this->fileLocationManager.getSnippets(fromFilePath);
     int replicationIndex = 0;
     for (int snippetIndex = 0; snippetIndex < snippets.size(); snippetIndex++) {
-      if (snippetIndex < this->fileLocationManager.getReplications(fromFilePath, snippetIndex).size()) {
-        // TODO: Check that replicationIndex < replications.size
+      if (replicationIndex < this->fileLocationManager.getReplications(fromFilePath, snippetIndex).size()) {
         auto [status, ip, path] = this->fileLocationManager.selectReplication(fromFilePath, snippetIndex, replicationIndex);
         // INFO ERROR: File or Directory does not exist
         if (!status) {
@@ -328,77 +328,24 @@ namespace tdfs {
           this->peerSessionController->sendPacket(addressedPacket);
           logger->log(tablog::DEBUG, "ip: " + ip + " path: " + path);
 
-          // INFO: Wait for at least one packet
-          std::mutex timeOutMutex;
-          bool timedOut = false;
-          std::thread timeOutThread([&timeOutMutex, &timedOut]() {
-            int count = 100;
-            while (count >= 0) {
-              {
-                std::lock_guard<std::mutex> lock(timeOutMutex);
-                if (timedOut) {
-                  count = 0;
-                  break;
-                }
-              }
-              std::this_thread::sleep_for(std::chrono::milliseconds(100));
-              count--;
-            }
-            std::lock_guard<std::mutex> lock(timeOutMutex);
-            timedOut = true;
-          });
+          const auto& [status, packetIndex] = waitForResponse(addressedPacket.ip, addressedPacket.port, addressedPacket.packet.processId);
 
-          while (!this->peerSessionController->hasPacket()) {
-            std::lock_guard<std::mutex> lock(timeOutMutex);
-            if (timedOut) {
-              break;
-            }
-          }
-
-          ttp2::Packet::Packet receivedPacket;
-          bool hasFloatingPacketResponse = false;
-          int lastPeekedPacketIndex = 0;
-          while (!hasFloatingPacketResponse) {
-            // INFO: Check if all received Packets have already been checked
-            int receivedQueueSize = this->peerSessionController->receiveQueueSize();
-            if (receivedQueueSize > lastPeekedPacketIndex) {
-              for (int index = lastPeekedPacketIndex; index < receivedQueueSize; index++) {
-                ttp2::PeerSessionController::PacketInfo packetInfo = this->peerSessionController->peekReceivedQueue(index);
-                // INFO: Check if packet is from correct node
-                if (!packetInfo.ip.compare(addressedPacket.ip) && packetInfo.port-1 == addressedPacket.port) {
-                  if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packetInfo.payloadType)) {
-                    receivedPacket = this->peerSessionController->popReceivedPacket(index).packet;
-                    hasFloatingPacketResponse = true;
-                  }
-                }
-                lastPeekedPacketIndex++;
-              }
-            }
-            std::lock_guard<std::mutex> lock(timeOutMutex);
-            if (timedOut) {
-              break;
-            }
-          }
-
-          if (timedOut) {
-            logger->log(tablog::WARNING, "Node " + ip + " timed out");
+          if (!status) {
+            logger->log(tablog::WARNING, "Node with replication was not reachable");
             replicationIndex++;
             snippetIndex--;
-            if (timeOutThread.joinable()) {
-              timeOutThread.join();
-            }
             continue;
           }
-          {
-            std::lock_guard<std::mutex> lock(timeOutMutex);
-            timedOut = true;
-          }
-          if (timeOutThread.joinable()) {
-            timeOutThread.join();
+
+          ttp2::PeerSessionController::AddressedPacket receivedAddressedPacket = this->peerSessionController->popReceivedPacket(packetIndex);
+
+          if (!std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(receivedAddressedPacket.packet.payload)) {
+            logger->log(tablog::ERROR, "CopyToLocal received same processId but unexpected packet type");
+            return {false, nullptr};
           }
 
           // INFO: Concat tables
-          std::shared_ptr<arrow::Table> currentTable = std::get<ttp2::Packet::tdfs::CopyToLocal>(receivedPacket.payload).payload;
+          std::shared_ptr<arrow::Table> currentTable = std::get<ttp2::Packet::tdfs::CopyToLocal>(receivedAddressedPacket.packet.payload).payload;
           if (resultTable != nullptr) {
             std::vector<std::shared_ptr<arrow::Table>> tables = {resultTable, currentTable};
             arrow::ConcatenateTablesOptions options = arrow::ConcatenateTablesOptions::Defaults();

@@ -151,6 +151,11 @@ namespace tdfs {
         } else {
           this->fileManager->rmDir(rm.path);
         }
+        rm.status = true; // TODO: get status from fileManager
+        packet.payload = rm;
+        addressedPacket.packet = packet;
+        addressedPacket.port = addressedPacket.port-1;
+        this->peerSessionController->sendPacket(addressedPacket);  
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Error>(packet.payload)) {
         ttp2::Packet::tdfs::Error error = std::get<ttp2::Packet::tdfs::Error>(packet.payload);
         pushSolutionToApiSocket(packet.requestId, packet);

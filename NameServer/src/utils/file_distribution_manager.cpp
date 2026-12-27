@@ -9,8 +9,8 @@
 #include <chrono>
 #include <filesystem>
 #include <memory>
-#include <mutex>
 #include <string>
+#include <variant>
 
 #include <ttp2/packet_types.h>
 #include <ttp2/peer_session_controller.h>
@@ -258,6 +258,8 @@ namespace tdfs {
   }
 
   std::tuple<bool, std::string> FileDistributionManager::rmFile(const std::filesystem::path path) {
+    // TODO: Mark entire file as deleted in file distribution manager
+
     ttp2::PeerSessionController::AddressedPacket addressedPacket;
     addressedPacket.port = this->config.getNodePort();
     ttp2::Packet::Packet packet;
@@ -274,13 +276,31 @@ namespace tdfs {
         addressedPacket.packet = packet;
         addressedPacket.ip = replication.storageNodeIpv4;
         this->peerSessionController->sendPacket(addressedPacket);
+
+        const auto& [status, index] = waitForResponse(addressedPacket.ip, addressedPacket.port, packet.processId);
+
+        if (status) {
+          ttp2::PeerSessionController::AddressedPacket addressedPacket = this->peerSessionController->popReceivedPacket(index);
+          if (!std::holds_alternative<ttp2::Packet::tdfs::Rm>(addressedPacket.packet.payload)) {
+            logger->log(tablog::ERROR, "Expected Rm packet with same processId");
+            continue;
+          }
+          ttp2::Packet::tdfs::Rm resultRm = std::get<ttp2::Packet::tdfs::Rm>(addressedPacket.packet.payload);
+          if (resultRm.status) {
+            // TODO: RM replication
+          }
+        }
       }
+      // TODO: RM snippet if snippet is empty
     }
-    
+
+    // TODO: RM file if file is empty
     return this->fileLocationManager.rmFile(path);
   }
 
   std::tuple<bool, std::string> FileDistributionManager::rmDir(const std::filesystem::path path, std::vector<std::string> computeNodeIps) {
+    // TODO: Mark file as deleted
+
     ttp2::PeerSessionController::AddressedPacket addressedPacket;
     addressedPacket.port = this->config.getNodePort();
     ttp2::Packet::Packet packet;
@@ -292,6 +312,20 @@ namespace tdfs {
       packet.payload = rm;
       addressedPacket.packet = packet;
       this->peerSessionController->sendPacket(addressedPacket);
+
+      const auto& [status, packetIndex] = waitForResponse(addressedPacket.ip, addressedPacket.port, packet.processId);
+
+      if (status) {
+        ttp2::PeerSessionController::AddressedPacket addressedPacket = this->peerSessionController->popReceivedPacket(index);
+        if (!std::holds_alternative<ttp2::Packet::tdfs::Rm>(addressedPacket.packet.payload)) {
+          logger->log(tablog::ERROR, "Expected Rm packet with same processId");
+          continue;
+        }
+        ttp2::Packet::tdfs::Rm resultRm = std::get<ttp2::Packet::tdfs::Rm>(addressedPacket.packet.payload);
+        if (resultRm.status) {
+          // TODO: RM ownership from node on dir
+        }
+      }
     }
 
     if(this->fileLocationManager.rmDir(path)) {

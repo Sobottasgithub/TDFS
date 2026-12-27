@@ -171,6 +171,12 @@ namespace tdfs {
       return {false, ""};
     }
 
+    const bool &mkdirStatus = this->fileLocationManager.mkdir(realMkdirPath);
+
+    if (!mkdirStatus) {
+      return {false, ""};
+    }
+
     ttp2::Packet::tdfs::Mkdir mkdirSolution;
     mkdirSolution.status = true;
     mkdirSolution.currentDirPath = realMkdirPath;
@@ -188,12 +194,19 @@ namespace tdfs {
 
       const auto& [status, index] = waitForResponse(mkdirAddressedPacket.ip, mkdirAddressedPacket.port, mkdirAddressedPacket.packet.processId);
 
-      this->peerSessionController->popReceivedPacket(index);
-      logger->log(tablog::INFO,"Mkdir on " + mkdirAddressedPacket.ip + " successful!");
-      // TODO: set node as owning the dir in file_location_manager
+      ttp2::Packet::Packet mkdirResultPacket = this->peerSessionController->popReceivedPacket(index).packet;
+      if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(mkdirResultPacket.payload)) {
+        if (std::get<ttp2::Packet::tdfs::Mkdir>(mkdirResultPacket.payload).status) {
+          this->fileLocationManager.addNodeOwnerToDir(realMkdirPath, computeNodeIp);
+        } else {
+          logger->log(tablog::ERROR, "Compute node " + computeNodeIp + " was unable to create dir.");
+        }
+      } else {
+        logger->log(tablog::ERROR, "Mkdir expected result for processId! ");
+      }
     }
 
-    return {this->fileLocationManager.mkdir(realMkdirPath), realMkdirPath};
+    return {mkdirStatus, realMkdirPath};
   }
 
   std::tuple<bool, std::string> FileDistributionManager::cd(const std::filesystem::path currentPath, const std::filesystem::path cdDirPath) {

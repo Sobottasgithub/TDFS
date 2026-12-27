@@ -398,10 +398,28 @@ namespace tdfs {
           pugi::xml_node newDir = currentNode.append_child("Dir");
           newDir.append_attribute("name") = dirIterator->string();
           touchMeta(newDir);
+          newDir.append_child("Owners");
           currentNode = newDir;
         }
       }
 
+      if (storeXmlFile()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool FileLocationManager::addNodeOwnerToDir(const std::filesystem::path &dirPath, const std::string nodeIp) {
+    if (!this->xmlFile.empty()) {
+      auto [status, currentNode] = traverseToDir(dirPath);
+      if (!status) {
+        return false;
+      }
+      logger->log(tablog::DEBUG, "#####################################");
+      pugi::xml_node ownerNode = currentNode.child("Owners");
+      pugi::xml_node newOwnerNode = ownerNode.append_child("Node");
+      newOwnerNode.append_attribute("ip") = nodeIp;
       if (storeXmlFile()) {
         return true;
       }

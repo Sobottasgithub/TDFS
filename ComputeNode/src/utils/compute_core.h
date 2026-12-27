@@ -47,6 +47,8 @@ namespace tdfs {
       void peerControllerSession();
       void handleNameServerResponseSession();
       void handleApiRequestSession();
+
+      int generateProcessId(int length);
   };
 }
 

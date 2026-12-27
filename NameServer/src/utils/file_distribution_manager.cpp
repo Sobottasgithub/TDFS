@@ -140,8 +140,9 @@ namespace tdfs {
     return finalDirPath;
   }
 
-  std::tuple<bool, const std::filesystem::path> FileDistributionManager::mkdir(const std::filesystem::path currentPath,
-                                                                               const std::filesystem::path createDirPath) {
+  std::tuple<bool, const std::filesystem::path> FileDistributionManager::mkdir(const std::filesystem::path& currentPath,
+                                                                               const std::filesystem::path& createDirPath,
+                                                                               const std::vector<std::string>& nodeIps) {
     // INFO: correct Filepath
     std::filesystem::path realMkdirPath;
     if (createDirPath.empty()) {
@@ -166,6 +167,22 @@ namespace tdfs {
       realMkdirPath = realMkdirPath.parent_path();
     } else if (realMkdirPath == realMkdirPath.root_path() || realMkdirPath.empty()) {
       return {false, ""};
+    }
+
+    ttp2::Packet::tdfs::Mkdir mkdirSolution;
+    mkdirSolution.status = true;
+    mkdirSolution.currentDirPath = realMkdirPath;
+    mkdirSolution.dirPath = realMkdirPath;
+    mkdirSolution.createOnNode = true;
+    ttp2::Packet::Packet mkdirPacket;
+    mkdirPacket.payload = mkdirSolution;
+    ttp2::PeerSessionController::AddressedPacket mkdirAddressedPacket;
+    mkdirAddressedPacket.packet = mkdirPacket;
+    mkdirAddressedPacket.port = this->config.getNodePort();
+    for (const std::string& computeNodeIp : nodeIps) {
+      mkdirAddressedPacket.ip = computeNodeIp;
+      this->peerSessionController->sendPacket(mkdirAddressedPacket);
+      // TODO: get confirmation from compute node
     }
 
     return {this->fileLocationManager.mkdir(realMkdirPath), realMkdirPath};

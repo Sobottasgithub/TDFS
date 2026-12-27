@@ -4,6 +4,7 @@
 
 #include <ttp2/network_helpers.h>
 #include <ttp2/packet_types.h>
+#include <ttp2/peer_session_controller.h>
 #include <ttp2/tdfs_packet_types.h>
 
 #include <string>
@@ -65,14 +66,11 @@ namespace tdfs {
         this->peerSessionController->sendPacket(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
         ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
-        const auto [status, newDirPath] = fileDistributionManager.mkdir(mkdir.currentDirPath, mkdir.dirPath);
+        const auto [status, newDirPath] = fileDistributionManager.mkdir(mkdir.currentDirPath, mkdir.dirPath, getComputeNodes());
 
         mkdir.status = status;
         mkdir.currentDirPath = newDirPath;
         mkdir.dirPath = newDirPath;
-        mkdir.nodeIps = getComputeNodes();
-        mkdir.nodePort = addressedPacket.port - 1;
-
         addressedPacket.packet.payload = mkdir;
         addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
         this->peerSessionController->sendPacket(addressedPacket);

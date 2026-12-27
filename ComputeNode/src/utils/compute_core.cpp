@@ -121,23 +121,6 @@ namespace tdfs {
         if (mkdir.createOnNode) {
           this->fileManager->createDirectory(mkdir.dirPath);
         } else {
-          if (mkdir.status) {
-            const std::vector<std::string> nodeIps = mkdir.nodeIps;
-            const int nodePort = mkdir.nodePort;
-
-            ttp2::Packet::Packet nodePacket;
-            mkdir.createOnNode = true;
-            mkdir.nodeIps = {};
-            mkdir.nodePort = 0;
-            nodePacket.payload = mkdir;
-            addressedPacket.packet = nodePacket;
-            for (const std::string& nodeIp : nodeIps) {
-              addressedPacket.port = nodePort;
-              addressedPacket.ip = nodeIp;
-              this->peerSessionController->sendPacket(addressedPacket);
-            }
-          }
-
           pushSolutionToApiSocket(packet.requestId, packet);
         }
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {

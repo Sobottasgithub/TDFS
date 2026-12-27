@@ -147,11 +147,10 @@ namespace tdfs {
         ttp2::Packet::tdfs::Rm rm = std::get<ttp2::Packet::tdfs::Rm>(packet.payload);
         // INFO: Check if file
         if (std::filesystem::path(rm.path).has_extension()) {
-          this->fileManager->rmFile(rm.path);
+          rm.status = this->fileManager->rmFile(rm.path);
         } else {
-          this->fileManager->rmDir(rm.path);
+          rm.status = this->fileManager->rmDir(rm.path);
         }
-        rm.status = true; // TODO: get status from fileManager
         packet.payload = rm;
         addressedPacket.packet = packet;
         addressedPacket.port = addressedPacket.port-1;

@@ -114,7 +114,7 @@ namespace tdfs {
     return true;
   }
 
-  void FileManager::rmFile(std::filesystem::path filePath) {
+  bool FileManager::rmFile(std::filesystem::path filePath) {
     if (filePath.is_absolute()) {
       filePath = filePath.relative_path();
     }
@@ -122,7 +122,7 @@ namespace tdfs {
     std::filesystem::remove(filePath);
   }
 
-  void FileManager::rmDir(std::filesystem::path dirPath) {
+  bool FileManager::rmDir(std::filesystem::path dirPath) {
     if (dirPath.is_absolute()) {
       dirPath = dirPath.relative_path();
     }

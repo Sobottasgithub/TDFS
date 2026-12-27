@@ -31,23 +31,23 @@ namespace tdfs {
 
       FileLocationManager();
 
-      bool createFile(const std::string &fileName) const;
-      bool createSnippet(const Snippet &snippet) const;
+      bool createFile(const std::string &fileName);
+      bool createSnippet(const Snippet &snippet);
       bool createSnippet(const std::string &fileName, unsigned int size,
-                         unsigned int start, unsigned int end) const;
+                         unsigned int start, unsigned int end);
       [[nodiscard]] std::vector<Snippet> getSnippets(const std::filesystem::path &filePath) const;
-      bool createReplication(const Replication &replication) const;
+      bool createReplication(const Replication &replication);
       bool createReplication(const std::string &fileName, unsigned int id,
                              const std::filesystem::path &snippetStoragePath,
-                             const std::string &storageNodeIpv4) const;
+                             const std::string &storageNodeIpv4);
       [[nodiscard]] std::vector<Replication> getReplications(const std::filesystem::path &filePath, unsigned int snippetId) const;
       [[nodiscard]] std::vector<std::filesystem::path> getFileNames(const std::filesystem::path &directory) const;
       [[nodiscard]] std::tuple<bool, std::vector<std::string>> ls(const std::filesystem::path& path) const;
-      bool mkdir(const std::filesystem::path &dirPath) const;
-      bool isExistingDir(const std::filesystem::path &dirPath) const;
+      bool mkdir(const std::filesystem::path &dirPath);
+      [[nodiscard]] bool isExistingDir(const std::filesystem::path &dirPath) const;
 
-      [[nodiscard]] std::tuple<bool, std::string> rmFile(const std::filesystem::path &filePath) const;
-      bool rmDir(const std::filesystem::path &dirPath) const;
+      [[nodiscard]] std::tuple<bool, std::string> rmFile(const std::filesystem::path &filePath);
+      bool rmDir(const std::filesystem::path &dirPath);
       [[nodiscard]] std::tuple<bool, std::string, std::string> selectReplication(const std::filesystem::path &filePath, int snippetIndex, int replicationIndex) const;
 
     private:

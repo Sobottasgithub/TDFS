@@ -54,7 +54,7 @@ namespace tdfs {
     return this->xmlFile.save_file(this->xmlFilePath.c_str());
   }
 
-  bool FileLocationManager::createFile(const std::string &fileName) const {
+  bool FileLocationManager::createFile(const std::string &fileName) {
     if (!this->xmlFile.empty()) {
       const std::filesystem::path filePath(fileName);
 
@@ -80,12 +80,12 @@ namespace tdfs {
     return false;
   }
 
-  bool FileLocationManager::createSnippet(const Snippet &snippet) const {
+  bool FileLocationManager::createSnippet(const Snippet &snippet) {
     return createSnippet(snippet.fileName, snippet.size, snippet.start, snippet.end);
   }
 
   bool FileLocationManager::createSnippet(const std::string &fileName, const unsigned int size,
-                                          const unsigned int start, const unsigned int end) const {
+                                          const unsigned int start, const unsigned int end) {
     if (!this->xmlFile.empty()) {
       const std::filesystem::path filePath(fileName);
       auto [status, currentNode] = traverseToDir(filePath.parent_path());
@@ -95,8 +95,8 @@ namespace tdfs {
 
       const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
 
-      if (currentNode.select_node(fileXmlPath.c_str())) {
-        pugi::xml_node file = currentNode.select_node(fileXmlPath.c_str()).node();
+      if (pugi::xpath_node fileNode = currentNode.select_node(fileXmlPath.c_str())) {
+        pugi::xml_node file = fileNode.node();
         const pugi::xpath_node_set snippets = file.select_nodes("Snippet");
         int lastSnippetId = -1; // -1 to determin if snippet 0 already exists or not
         // INFO: Check if snippet with xStart and xEnd already exists
@@ -178,7 +178,7 @@ namespace tdfs {
     return snippetCollection;
   }
 
-  bool FileLocationManager::createReplication(const Replication &replication) const {
+  bool FileLocationManager::createReplication(const Replication &replication) {
     return createReplication(replication.filePath, replication.snippetId,
                              replication.snippetStoragePath, replication.storageNodeIpv4);
   }
@@ -186,7 +186,7 @@ namespace tdfs {
   bool FileLocationManager::createReplication(const std::string &fileName,
                                               const unsigned int id,
                                               const std::filesystem::path &snippetStoragePath,
-                                              const std::string &storageNodeIpv4) const {
+                                              const std::string &storageNodeIpv4) {
     if (!this->xmlFile.empty()) {
       const std::filesystem::path filePath(fileName);
       auto [status, currentNode] = traverseToDir(filePath.parent_path());
@@ -196,8 +196,8 @@ namespace tdfs {
 
       const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
 
-      if (currentNode.select_node(fileXmlPath.c_str())) {
-        const pugi::xml_node file = currentNode.select_node(fileXmlPath.c_str()).node();
+      if (pugi::xpath_node fileNode = currentNode.select_node(fileXmlPath.c_str())) {
+        const pugi::xml_node file = fileNode.node();
         const std::string snippetXmlPath = "Snippet[@id='" + std::to_string(id) + "']";
 
         if (file.select_node(snippetXmlPath.c_str())) {
@@ -245,8 +245,8 @@ namespace tdfs {
 
       const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
 
-      if (currentNode.select_node(fileXmlPath.c_str())) {
-        pugi::xml_node file = currentNode.select_node(fileXmlPath.c_str()).node();
+      if (pugi::xpath_node fileNode = currentNode.select_node(fileXmlPath.c_str())) {
+        pugi::xml_node file = fileNode.node();
         const std::string snippetXmlPath = "Snippet[@id='" + std::to_string(snippetId) + "']";
 
         if (pugi::xpath_node selectedSnippetPath = file.select_node(snippetXmlPath.c_str())) {
@@ -350,7 +350,7 @@ namespace tdfs {
     return {true, fileNames};
   }
 
-  bool FileLocationManager::mkdir(const std::filesystem::path &dirPath) const {
+  bool FileLocationManager::mkdir(const std::filesystem::path &dirPath) {
     if (!this->xmlFile.empty()) {
       pugi::xml_node currentNode = this->xmlFile.child("Files");
 
@@ -438,7 +438,7 @@ namespace tdfs {
     return {true, currentNode};
   }
 
-  std::tuple<bool, std::string> FileLocationManager::rmFile(const std::filesystem::path &filePath) const {
+  std::tuple<bool, std::string> FileLocationManager::rmFile(const std::filesystem::path &filePath) {
     auto [status, parentDirNode] = traverseToDir(filePath.parent_path());
 
     if (!status) {
@@ -455,7 +455,7 @@ namespace tdfs {
     return {storeXmlFile(), ""};
   }
 
-  bool FileLocationManager::rmDir(const std::filesystem::path &dirPath) const {
+  bool FileLocationManager::rmDir(const std::filesystem::path &dirPath) {
     auto [status, dirNode] = traverseToDir(dirPath);
 
     if (!status) {

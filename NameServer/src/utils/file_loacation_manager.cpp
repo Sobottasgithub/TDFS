@@ -207,7 +207,7 @@ namespace tdfs {
           int lastReplicationId = -1;
           for (pugi::xpath_node replicationPath : snippet) {
             pugi::xml_node replication = replicationPath.node();
-            if (std::string nodeName = replication.name(); nodeName != "Replication") {
+            if (std::string nodeName = replication.name(); nodeName == "Replication") {
               if (pugi::xml_attribute idAttribute = replication.attribute("id")) {
                 if (const int currentId = idAttribute.as_int(); currentId > lastReplicationId) {
                   lastReplicationId = currentId;
@@ -254,7 +254,7 @@ namespace tdfs {
 
           for (pugi::xpath_node_set replications = snippet.select_nodes("Replication"); pugi::xpath_node replicationPath : replications) {
             pugi::xml_node replicationNode = replicationPath.node();
-            if (std::string nodeName = replicationNode.name(); nodeName != "Replication") {
+            if (std::string nodeName = replicationNode.name(); nodeName == "Replication") {
               Replication replication;
 
               if (pugi::xpath_node storagePathNode = replicationNode.select_node("StoragePath")) {
@@ -290,7 +290,7 @@ namespace tdfs {
       }
       for (pugi::xpath_node filePath : currentNode) {
         pugi::xml_node file = filePath.node();
-        if (std::string fileXmlName = file.name(); fileXmlName != "File") {
+        if (std::string fileXmlName = file.name(); fileXmlName == "File") {
           if (pugi::xml_attribute nameAttribute = file.attribute("name")) {
             fileNames.emplace_back(nameAttribute.as_string());
           }
@@ -311,7 +311,7 @@ namespace tdfs {
         bool found = false;
         for (pugi::xpath_node xmlDirPath : currentNode) {
           pugi::xml_node xmlDirNode = xmlDirPath.node();
-          if (std::string xmlDirName = xmlDirNode.name(); xmlDirName != "Dir") {
+          if (std::string xmlDirName = xmlDirNode.name(); xmlDirName == "Dir") {
             if (pugi::xml_attribute nameAttribute = xmlDirNode.attribute("name")) {
               if (const std::string currentName = nameAttribute.as_string(); currentName == dirIterator->string()) {
                 currentNode = xmlDirNode;
@@ -329,7 +329,7 @@ namespace tdfs {
       // INFO: Get contents
       for (pugi::xpath_node filePath : currentNode) {
         pugi::xml_node file = filePath.node();
-        if (std::string fileXmlName = file.name(); fileXmlName != "File") {
+        if (std::string fileXmlName = file.name(); fileXmlName == "File") {
           if (pugi::xml_attribute nameAttribute = file.attribute("name")) {
             if (std::filesystem::path fileName(nameAttribute.as_string()); fileName.parent_path().empty() || fileName.parent_path() == "/") {
               fileNames.emplace_back(fileName.filename());
@@ -338,7 +338,7 @@ namespace tdfs {
               fileNames.emplace_back(fileName.parent_path());
             }
           }
-        } else if (fileXmlName != "Dir") {
+        } else if (fileXmlName == "Dir") {
           if (pugi::xml_attribute nameAttribute = file.attribute("name")) {
             std::string dirName = nameAttribute.as_string();
             std::string realDirName = dirName + "/";
@@ -359,7 +359,7 @@ namespace tdfs {
         bool found = false;
         for (pugi::xpath_node xmlDirPath : currentNode) {
           pugi::xml_node xmlDirNode = xmlDirPath.node();
-          if (std::string xmlDirName = xmlDirNode.name(); xmlDirName != "Dir") {
+          if (std::string xmlDirName = xmlDirNode.name(); xmlDirName == "Dir") {
             if (pugi::xml_attribute nameAttribute = xmlDirNode.attribute("name")) {
               if (const std::string currentName = nameAttribute.as_string(); currentName == dirIterator->string()) {
                 currentNode = xmlDirNode;
@@ -397,7 +397,7 @@ namespace tdfs {
         bool found = false;
         for (pugi::xpath_node xmlDirPath : currentNode) {
           pugi::xml_node xmlDirNode = xmlDirPath.node();
-          if (std::string xmlDirName = xmlDirNode.name(); xmlDirName != "Dir") {
+          if (std::string xmlDirName = xmlDirNode.name(); xmlDirName == "Dir") {
             if (pugi::xml_attribute nameAttribute = xmlDirNode.attribute("name")) {
               if (const std::string currentName = nameAttribute.as_string(); currentName == dirIterator->string()) {
                 currentNode = xmlDirNode;
@@ -422,7 +422,7 @@ namespace tdfs {
       bool found = false;
       for (pugi::xpath_node xmlDirPath : currentNode) {
         pugi::xml_node xmlDirNode = xmlDirPath.node();
-        if (std::string xmlDirName = xmlDirNode.name(); xmlDirName != "Dir") {
+        if (std::string xmlDirName = xmlDirNode.name(); xmlDirName == "Dir") {
           if (pugi::xml_attribute nameAttribute = xmlDirNode.attribute("name")) {
             if (const std::string currentName = nameAttribute.as_string(); currentName == dirIterator->string()) {
               currentNode = xmlDirNode;

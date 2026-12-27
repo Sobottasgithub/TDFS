@@ -48,7 +48,7 @@ namespace tdfs {
         bool status = fileDistributionManager.addFile(copyFromLocal.payload, copyFromLocal.fromFilePath, discoveredComputeNodes);
 
         ttp2::Packet::tdfs::Error error;
-        error.message = "Dir does not exist";
+        error.message = status ? "" : "Could not store file: no compute nodes available or file already exists";
         error.status = status;
         addressedPacket.packet.payload = error;
         addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port

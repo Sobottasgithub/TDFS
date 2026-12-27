@@ -115,6 +115,8 @@ namespace tdfs::cli {
       ttp2::Packet::tdfs::Error error = std::get<ttp2::Packet::tdfs::Error>(packet.payload);
       if (!error.status) {
         std::cout << "\033[91m Failed \033[0m" << error.message << std::endl;
+      } else {
+        std::cout << "\033[92m Success \033[0m" << std::endl;
       }
     } else if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
       ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);

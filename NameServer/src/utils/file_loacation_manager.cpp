@@ -2,6 +2,7 @@
 
 #include "config/config.h"
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -54,6 +55,18 @@ namespace tdfs {
     return this->xmlFile.save_file(this->xmlFilePath.c_str());
   }
 
+  void FileLocationManager::touchMeta(pugi::xml_node &node) {
+    const long long now = std::chrono::duration_cast<std::chrono::seconds>(
+      std::chrono::system_clock::now().time_since_epoch()).count();
+
+    if (pugi::xml_node meta = node.child("Meta"); !meta) {
+      meta = node.append_child("Meta");
+      meta.append_attribute("mode") = std::string(node.name()) != "File" ? DEFAULT_DIR_MODE : DEFAULT_FILE_MODE;
+      meta.append_attribute("mtime") = now;
+    } else meta.attribute("mtime").set_value(now);
+  }
+
+  // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::createFile(const std::string &fileName) {
     if (!this->xmlFile.empty()) {
       const std::filesystem::path filePath(fileName);
@@ -71,6 +84,7 @@ namespace tdfs {
       if (!match) {
         pugi::xml_node newFile = currentNode.append_child("File");
         newFile.append_attribute("name") = realFileName;
+        touchMeta(newFile);
 
         if (storeXmlFile()) {
           return true;
@@ -84,6 +98,7 @@ namespace tdfs {
     return createSnippet(snippet.fileName, snippet.size, snippet.start, snippet.end);
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::createSnippet(const std::string &fileName, const unsigned int size,
                                           const unsigned int start, const unsigned int end) {
     if (!this->xmlFile.empty()) {
@@ -130,6 +145,8 @@ namespace tdfs {
         xEndNode.text().set(end);
         const pugi::xml_node sizeNode = newSnippet.append_child("Size");
         sizeNode.text().set(size);
+
+        touchMeta(file);
 
         if (storeXmlFile()) {
           return true;
@@ -178,11 +195,13 @@ namespace tdfs {
     return snippetCollection;
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::createReplication(const Replication &replication) {
     return createReplication(replication.filePath, replication.snippetId,
                              replication.snippetStoragePath, replication.storageNodeIpv4);
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::createReplication(const std::string &fileName,
                                               const unsigned int id,
                                               const std::filesystem::path &snippetStoragePath,
@@ -350,6 +369,7 @@ namespace tdfs {
     return {true, fileNames};
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::mkdir(const std::filesystem::path &dirPath) {
     if (!this->xmlFile.empty()) {
       pugi::xml_node currentNode = this->xmlFile.child("Files");
@@ -377,6 +397,7 @@ namespace tdfs {
         if (!found) {
           pugi::xml_node newDir = currentNode.append_child("Dir");
           newDir.append_attribute("name") = dirIterator->string();
+          touchMeta(newDir);
           currentNode = newDir;
         }
       }
@@ -438,6 +459,7 @@ namespace tdfs {
     return {true, currentNode};
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   std::tuple<bool, std::string> FileLocationManager::rmFile(const std::filesystem::path &filePath) {
     auto [status, parentDirNode] = traverseToDir(filePath.parent_path());
 
@@ -455,6 +477,7 @@ namespace tdfs {
     return {storeXmlFile(), ""};
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::rmDir(const std::filesystem::path &dirPath) {
     auto [status, dirNode] = traverseToDir(dirPath);
 
@@ -489,5 +512,44 @@ namespace tdfs {
       return {false, "", ""};
     }
     return {true, ip, path};
+  }
+
+  FileLocationManager::Meta FileLocationManager::getMeta(const std::filesystem::path &path) const {
+    Meta meta{};
+    if (this->xmlFile.empty()) return meta;
+
+    pugi::xml_node node;
+    bool isFile = false;
+
+    // see special logic for root https://en.cppreference.com/cpp/filesystem/path/parent_path
+    if (path.parent_path() == path) {
+      node = this->xmlFile.child("Files");
+    } else {
+      auto [status, currentNode] = traverseToDir(path.parent_path());
+      if (!status) return meta;
+
+      const std::string realName = path.filename().string();
+      node = currentNode.select_node(("File[@name='" + realName + "']").c_str()).node();
+      isFile = node;
+      if (!isFile) node = currentNode.select_node(("Dir[@name='" + realName + "']").c_str()).node();
+    }
+
+    if (!node) return meta;
+
+    pugi::xml_node metaNode = node.child("Meta");
+    if (!metaNode) {
+      touchMeta(node);
+      if (!storeXmlFile()) this->logger->log(tablog::ERROR, "Failed to persist backfilled Meta for: " + path.string());
+      metaNode = node.child("Meta");
+    }
+
+    meta.mode = metaNode.attribute("mode").as_uint();
+    meta.mtime = metaNode.attribute("mtime").as_llong();
+
+    if (isFile) for (const Snippet &snippet : getSnippets(path)) {
+        meta.size += snippet.size;
+    }
+
+    return meta;
   }
 }

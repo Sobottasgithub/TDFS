@@ -2,3 +2,6 @@ build/
 .direnv/
 result
 *.patch
+.idea/
+.clion-nix/
+*.csv

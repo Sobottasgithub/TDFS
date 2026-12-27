@@ -29,6 +29,11 @@ namespace tdfs {
   }
 
   bool FileDistributionManager::addFile(std::shared_ptr<arrow::Table> inputFile, const std::filesystem::path fileName, std::vector<std::string> computeNodeIps) {
+    if (computeNodeIps.empty()) {
+      this->logger->log(tablog::ERROR, "No compute nodes available to store file");
+      return false;
+    }
+
     std::filesystem::path newFileName = getUniqueFileName(fileName);
     bool status = this->fileLocationManager.createFile(newFileName);
 

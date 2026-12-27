@@ -513,4 +513,35 @@ namespace tdfs {
     }
     return {true, ip, path};
   }
+
+  FileLocationManager::Meta FileLocationManager::getMeta(const std::filesystem::path &path) const {
+    Meta meta{};
+    if (this->xmlFile.empty()) return meta;
+
+    auto [status, currentNode] = traverseToDir(path.parent_path());
+    if (!status) return meta;
+
+    const std::string realName = path.filename().string();
+    pugi::xml_node node = currentNode.select_node(("File[@name='" + realName + "']").c_str()).node();
+    const bool isFile = node;
+    if (!isFile) node = currentNode.select_node(("Dir[@name='" + realName + "']").c_str()).node();
+
+    if (!node) return meta;
+
+    pugi::xml_node metaNode = node.child("Meta");
+    if (!metaNode) {
+      touchMeta(node);
+      if (!storeXmlFile()) this->logger->log(tablog::ERROR, "Failed to persist backfilled Meta for: " + path.string());
+      metaNode = node.child("Meta");
+    }
+
+    meta.mode = metaNode.attribute("mode").as_uint();
+    meta.mtime = metaNode.attribute("mtime").as_llong();
+
+    if (isFile) for (const Snippet &snippet : getSnippets(path)) {
+        meta.size += snippet.size;
+    }
+
+    return meta;
+  }
 }

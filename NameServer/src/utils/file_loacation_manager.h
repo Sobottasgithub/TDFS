@@ -68,7 +68,8 @@ namespace tdfs {
       void initXmlFile(const std::filesystem::path& fileInformationDir);
       bool storeXmlFile() const;
       [[nodiscard]] std::tuple<bool, pugi::xml_node> traverseToDir(const std::filesystem::path& dirPath) const;
-      void touchMeta(pugi::xml_node &node) const;
+
+      static void touchMeta(pugi::xml_node &node);
   };
 }
 

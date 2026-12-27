@@ -2,6 +2,7 @@
 
 #include "config/config.h"
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -54,6 +55,17 @@ namespace tdfs {
     return this->xmlFile.save_file(this->xmlFilePath.c_str());
   }
 
+  void FileLocationManager::touchMeta(pugi::xml_node &node) {
+    const long long now = std::chrono::duration_cast<std::chrono::seconds>(
+      std::chrono::system_clock::now().time_since_epoch()).count();
+
+    if (pugi::xml_node meta = node.child("Meta"); !meta) {
+      meta = node.append_child("Meta");
+      meta.append_attribute("mode") = std::string(node.name()) == "Dir" ? DEFAULT_DIR_MODE : DEFAULT_FILE_MODE;
+      meta.append_attribute("mtime") = now;
+    } else meta.attribute("mtime").set_value(now);
+  }
+
   // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::createFile(const std::string &fileName) {
     if (!this->xmlFile.empty()) {
@@ -72,6 +84,7 @@ namespace tdfs {
       if (!match) {
         pugi::xml_node newFile = currentNode.append_child("File");
         newFile.append_attribute("name") = realFileName;
+        touchMeta(newFile);
 
         if (storeXmlFile()) {
           return true;
@@ -132,6 +145,8 @@ namespace tdfs {
         xEndNode.text().set(end);
         const pugi::xml_node sizeNode = newSnippet.append_child("Size");
         sizeNode.text().set(size);
+
+        touchMeta(file);
 
         if (storeXmlFile()) {
           return true;
@@ -382,6 +397,7 @@ namespace tdfs {
         if (!found) {
           pugi::xml_node newDir = currentNode.append_child("Dir");
           newDir.append_attribute("name") = dirIterator->string();
+          touchMeta(newDir);
           currentNode = newDir;
         }
       }

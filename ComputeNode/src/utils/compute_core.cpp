@@ -123,8 +123,7 @@ namespace tdfs {
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
         ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
         if (mkdir.createOnNode) {
-          this->fileManager->createDirectory(mkdir.dirPath);
-          mkdir.status = true;// TODO: this->fileManager returns if createDirectory worked
+          mkdir.status = this->fileManager->createDirectory(mkdir.dirPath);
           packet.payload = mkdir;
           addressedPacket.packet = packet;
           addressedPacket.port = addressedPacket.port-1;

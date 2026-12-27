@@ -14,7 +14,7 @@ namespace tdfs {
       FileManager();
 
       void storeFile(ttp2::Packet::tdfs::CopyFromLocal copyFromLocal);
-      void createDirectory(std::filesystem::path newDirPath);
+      bool createDirectory(std::filesystem::path newDirPath);
       void rmFile(std::filesystem::path filePath);
       void rmDir(std::filesystem::path dirPath);
       void loadFile(ttp2::Packet::tdfs::CopyToLocal* copyToLocal);

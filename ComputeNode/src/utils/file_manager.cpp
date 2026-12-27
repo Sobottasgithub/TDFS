@@ -90,7 +90,7 @@ namespace tdfs {
     }
   }
 
-  void FileManager::createDirectory(std::filesystem::path newDirPath) {
+  bool FileManager::createDirectory(std::filesystem::path newDirPath) {
     if (newDirPath.is_absolute()) {
       newDirPath = newDirPath.relative_path();
     }
@@ -104,13 +104,14 @@ namespace tdfs {
 
         if (!created) {
           logger->log(tablog::ERROR, "Dir could not be created");
-          return;
+          return false;
         }
       }
     } else {
       logger->log(tablog::ERROR, "Root path does not exist");
-      return;
+      return false;
     }
+    return true;
   }
 
   void FileManager::rmFile(std::filesystem::path filePath) {

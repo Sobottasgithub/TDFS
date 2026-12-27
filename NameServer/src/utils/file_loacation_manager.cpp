@@ -54,6 +54,7 @@ namespace tdfs {
     return this->xmlFile.save_file(this->xmlFilePath.c_str());
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::createFile(const std::string &fileName) {
     if (!this->xmlFile.empty()) {
       const std::filesystem::path filePath(fileName);
@@ -84,6 +85,7 @@ namespace tdfs {
     return createSnippet(snippet.fileName, snippet.size, snippet.start, snippet.end);
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::createSnippet(const std::string &fileName, const unsigned int size,
                                           const unsigned int start, const unsigned int end) {
     if (!this->xmlFile.empty()) {
@@ -178,11 +180,13 @@ namespace tdfs {
     return snippetCollection;
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::createReplication(const Replication &replication) {
     return createReplication(replication.filePath, replication.snippetId,
                              replication.snippetStoragePath, replication.storageNodeIpv4);
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::createReplication(const std::string &fileName,
                                               const unsigned int id,
                                               const std::filesystem::path &snippetStoragePath,
@@ -350,6 +354,7 @@ namespace tdfs {
     return {true, fileNames};
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::mkdir(const std::filesystem::path &dirPath) {
     if (!this->xmlFile.empty()) {
       pugi::xml_node currentNode = this->xmlFile.child("Files");
@@ -438,6 +443,7 @@ namespace tdfs {
     return {true, currentNode};
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   std::tuple<bool, std::string> FileLocationManager::rmFile(const std::filesystem::path &filePath) {
     auto [status, parentDirNode] = traverseToDir(filePath.parent_path());
 
@@ -455,6 +461,7 @@ namespace tdfs {
     return {storeXmlFile(), ""};
   }
 
+  // ReSharper disable once CppMemberFunctionMayBeConst
   bool FileLocationManager::rmDir(const std::filesystem::path &dirPath) {
     auto [status, dirNode] = traverseToDir(dirPath);
 

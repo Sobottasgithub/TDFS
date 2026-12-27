@@ -39,6 +39,7 @@ namespace tdfs {
       std::tuple<bool, std::string> rmDir(const std::filesystem::path path, std::vector<std::string> computeNodeIps);
 
       void setNextNodeReplicationIndex(int &nodeReplicationDistributionIndex, const int computeNodeIpCount);
+      std::tuple<bool, int> waitForResponse(const std::string& ip, const int& port, const int& processId);
   };
 }
 

@@ -184,38 +184,12 @@ namespace tdfs {
     for (const std::string& computeNodeIp : nodeIps) {
       mkdirAddressedPacket.ip = computeNodeIp;
       this->peerSessionController->sendPacket(mkdirAddressedPacket);
-      const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
 
-      bool hasFloatingPacketResponse = false;
-      int matchingPacketIndex = -1;
-      while (std::chrono::steady_clock::now() < deadline) {
-        int receivedQueueSize = this->peerSessionController->receiveQueueSize();
-        for (int index = 0; index < receivedQueueSize; index++) {
-          ttp2::PeerSessionController::PacketInfo packetInfo = this->peerSessionController->peekReceivedQueue(index);
-          if (packetInfo.ip == mkdirAddressedPacket.ip &&
-              packetInfo.port - 1 == mkdirAddressedPacket.port &&
-              packetInfo.processId == mkdirAddressedPacket.packet.processId) {
-            matchingPacketIndex = index;
-            hasFloatingPacketResponse = true;
-            break;
-          }
-        }
+      const auto& [status, index] = waitForResponse(mkdirAddressedPacket.ip, mkdirAddressedPacket.port, mkdirAddressedPacket.packet.processId);
 
-        if (hasFloatingPacketResponse) {
-          break;
-        }
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-      }
-
-      if (!hasFloatingPacketResponse) {
-        logger->log(tablog::WARNING, "Node " + mkdirAddressedPacket.ip + " timed out");
-        continue;
-      }
-
-      this->peerSessionController->popReceivedPacket(matchingPacketIndex);
-      logger->log(tablog::INFO,"Mkdir on " + mkdirAddressedPacket.ip + " successful!"
-      );
+      this->peerSessionController->popReceivedPacket(index);
+      logger->log(tablog::INFO,"Mkdir on " + mkdirAddressedPacket.ip + " successful!");
+      // TODO: set node as owning the dir in file_location_manager
     }
 
     return {this->fileLocationManager.mkdir(realMkdirPath), realMkdirPath};
@@ -450,5 +424,38 @@ namespace tdfs {
     } else {
       nodeReplicationDistributionIndex++;
     }
+  }
+
+  std::tuple<bool, int> FileDistributionManager::waitForResponse(const std::string& ip, const int& port, const int& processId) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+
+    bool hasFloatingPacketResponse = false;
+    int matchingPacketIndex = -1;
+    while (std::chrono::steady_clock::now() < deadline) {
+      int receivedQueueSize = this->peerSessionController->receiveQueueSize();
+      for (int index = 0; index < receivedQueueSize; index++) {
+        ttp2::PeerSessionController::PacketInfo packetInfo = this->peerSessionController->peekReceivedQueue(index);
+        if (packetInfo.ip == ip &&
+            packetInfo.port - 1 == port &&
+            packetInfo.processId == processId) {
+          matchingPacketIndex = index;
+          hasFloatingPacketResponse = true;
+          break;
+        }
+      }
+
+      if (hasFloatingPacketResponse) {
+        break;
+      }
+
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+
+    if (!hasFloatingPacketResponse) {
+      logger->log(tablog::WARNING, "Node " + ip + " timed out");
+      return {false, 0};
+    }
+
+    return {true, matchingPacketIndex};
   }
 }

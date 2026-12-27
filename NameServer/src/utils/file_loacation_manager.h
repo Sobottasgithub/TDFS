@@ -42,7 +42,7 @@ namespace tdfs {
                              const std::string &storageNodeIpv4) const;
       [[nodiscard]] std::vector<Replication> getReplications(const std::filesystem::path &filePath, unsigned int snippetId) const;
       [[nodiscard]] std::vector<std::filesystem::path> getFileNames(const std::filesystem::path &directory) const;
-      [[nodiscard]] std::tuple<bool, std::vector<std::string>> ls(std::filesystem::path path) const;
+      [[nodiscard]] std::tuple<bool, std::vector<std::string>> ls(const std::filesystem::path& path) const;
       bool mkdir(const std::filesystem::path &dirPath) const;
       bool isExistingDir(const std::filesystem::path &dirPath) const;
 
@@ -57,7 +57,7 @@ namespace tdfs {
 
       void initXmlFile(const std::filesystem::path& fileInformationDir);
       bool storeXmlFile() const;
-      [[nodiscard]] std::tuple<bool, pugi::xml_node> traverseToDir(std::filesystem::path dirPath) const;
+      [[nodiscard]] std::tuple<bool, pugi::xml_node> traverseToDir(const std::filesystem::path& dirPath) const;
   };
 }
 

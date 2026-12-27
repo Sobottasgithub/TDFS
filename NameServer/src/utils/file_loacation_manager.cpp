@@ -4,7 +4,6 @@
 
 #include <filesystem>
 #include <fstream>
-#include <ostream>
 #include <stdexcept>
 
 #include <string>
@@ -19,7 +18,7 @@ namespace tdfs {
 
     this->logger->log(tablog::DEBUG, "Init file location manager");
 
-    tdfs::Config& config = tdfs::Config::getInstance();
+    Config& config = Config::getInstance();
     const std::filesystem::path fileInformationDir = config.getFileInformationDir();
     initXmlFile(fileInformationDir);
   }
@@ -189,7 +188,7 @@ namespace tdfs {
                                               const std::filesystem::path &snippetStoragePath,
                                               const std::string &storageNodeIpv4) const {
     if (!this->xmlFile.empty()) {
-      std::filesystem::path filePath(fileName);
+      const std::filesystem::path filePath(fileName);
       auto [status, currentNode] = traverseToDir(filePath.parent_path());
       if (!status) {
         return status;
@@ -197,11 +196,11 @@ namespace tdfs {
 
       const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
 
-      if (pugi::xpath_node selectedFilePath = currentNode.select_node(fileXmlPath.c_str())) {
+      if (currentNode.select_node(fileXmlPath.c_str())) {
         const pugi::xml_node file = currentNode.select_node(fileXmlPath.c_str()).node();
         const std::string snippetXmlPath = "Snippet[@id='" + std::to_string(id) + "']";
 
-        if (pugi::xpath_node selectedSnippetPath = file.select_node(snippetXmlPath.c_str())) {
+        if (file.select_node(snippetXmlPath.c_str())) {
           pugi::xml_node snippet = file.select_node(snippetXmlPath.c_str()).node();
 
           // INFO: Get last replication id
@@ -246,7 +245,7 @@ namespace tdfs {
 
       const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
 
-      if (pugi::xpath_node selectedFilePath = currentNode.select_node(fileXmlPath.c_str())) {
+      if (currentNode.select_node(fileXmlPath.c_str())) {
         pugi::xml_node file = currentNode.select_node(fileXmlPath.c_str()).node();
         const std::string snippetXmlPath = "Snippet[@id='" + std::to_string(snippetId) + "']";
 
@@ -301,7 +300,7 @@ namespace tdfs {
     return fileNames;
   }
 
-  std::tuple<bool, std::vector<std::string>> FileLocationManager::ls(std::filesystem::path path) const {
+  std::tuple<bool, std::vector<std::string>> FileLocationManager::ls(const std::filesystem::path& path) const {
     std::vector<std::string> fileNames;
 
     if (!this->xmlFile.empty()) {
@@ -416,7 +415,7 @@ namespace tdfs {
     return true;
   }
 
-  std::tuple<bool, pugi::xml_node> FileLocationManager::traverseToDir(std::filesystem::path dirPath) const {
+  std::tuple<bool, pugi::xml_node> FileLocationManager::traverseToDir(const std::filesystem::path& dirPath) const {
     pugi::xml_node currentNode = this->xmlFile.child("Files");
     auto dirIterator = dirPath.begin();
     for (++dirIterator; dirIterator != dirPath.end(); ++dirIterator) {

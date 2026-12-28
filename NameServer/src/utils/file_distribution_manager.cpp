@@ -336,11 +336,12 @@ namespace tdfs {
         }
         ttp2::Packet::tdfs::Rm resultRm = std::get<ttp2::Packet::tdfs::Rm>(addressedPacket.packet.payload);
         if (resultRm.status) {
-          // TODO: RM ownership from node on dir
+          this->fileLocationManager.removeNodeOwnerFromDir(path, addressedPacket.ip);
         }
       }
     }
 
+    // TODO: IF has no owners --> del
     if(this->fileLocationManager.rmDir(path)) {
       return {true, ""};
     }

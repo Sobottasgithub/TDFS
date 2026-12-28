@@ -417,8 +417,32 @@ namespace tdfs {
     return false;
   }
 
+  bool FileLocationManager::removeNodeOwnerFromDir(const std::filesystem::path &dirPath, const std::string nodeIp) {
+    if (!this->xmlFile.empty()) {
+      auto [status, currentNode] = traverseToDir(dirPath);
+      if (!status) {
+        return false;
+      }
+      pugi::xml_node owners = currentNode.child("Owners");
+      const pugi::xpath_node_set nodes = owners.select_nodes("Node");
+      for (pugi::xpath_node nodePath : nodes) {
+        pugi::xml_node node = nodePath.node();
+        if (pugi::xml_attribute ipAttribute = node.attribute("ip")) {
+          if (const std::string currentIp = ipAttribute.as_string(); !currentIp.compare(nodeIp)) {
+            owners.remove_child(node);
+            return storeXmlFile();
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   bool FileLocationManager::isExistingDir(const std::filesystem::path &dirPath) const {
     const auto [status, node] = traverseToDir(dirPath);
+    if (isMarkedAsDeleted(dirPath)) {
+      return false;
+    }
     return status;
   }
 
@@ -432,9 +456,6 @@ namespace tdfs {
         if (std::string xmlDirName = xmlDirNode.name(); xmlDirName == "Dir") {
           if (pugi::xml_attribute nameAttribute = xmlDirNode.attribute("name")) {
             if (const std::string currentName = nameAttribute.as_string(); currentName == dirIterator->string()) {
-              if (isMarkedAsDeleted(xmlDirNode)) {
-                continue;
-              }
               currentNode = xmlDirNode;
               found = true;
             }

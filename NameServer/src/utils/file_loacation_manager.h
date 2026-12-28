@@ -46,6 +46,7 @@ namespace tdfs {
       bool createSnippet(const std::string &fileName, unsigned int size,
                          unsigned int start, unsigned int end);
       [[nodiscard]] std::vector<Snippet> getSnippets(const std::filesystem::path &filePath) const;
+      bool removeSnippet(const std::filesystem::path &file, const unsigned int id);
       bool createReplication(const Replication &replication);
       bool createReplication(const std::string &fileName, unsigned int id,
                              const std::filesystem::path &snippetStoragePath,

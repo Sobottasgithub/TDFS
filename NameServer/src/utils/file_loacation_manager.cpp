@@ -158,6 +158,34 @@ namespace tdfs {
     return false;
   }
 
+  bool FileLocationManager::removeSnippet(const std::filesystem::path &file, const unsigned int id) {
+    if (!this->xmlFile.empty()) {
+      // INFO: Traverse to file dir
+      auto [status, currentNode] = traverseToDir(file.parent_path());
+      if (!status) {
+        return false;
+      }
+
+      // INFO: Extract snippet data from each snippet of file
+      const std::string fileXmlPath = "File[@name='" + file.filename().string() + "']";
+      const pugi::xpath_node selectedFilePath = currentNode.select_node(fileXmlPath.c_str());
+
+      if (selectedFilePath) {
+        pugi::xml_node file = selectedFilePath.node();
+        const std::string snippetXmlPath = "Snippet[@id='" + std::to_string(id) + "']";
+        const pugi::xpath_node selectedSnippetPath = file.select_node(snippetXmlPath.c_str());
+
+        if (selectedSnippetPath) {
+          const pugi::xml_node snippet = selectedSnippetPath.node();
+          bool status = file.remove_child(snippet);
+          storeXmlFile();
+          return status;
+        }
+      }
+    }
+    return false;
+  }
+
   std::vector<FileLocationManager::Snippet> FileLocationManager::getSnippets(const std::filesystem::path &filePath) const {
     std::vector<Snippet> snippetCollection;
 

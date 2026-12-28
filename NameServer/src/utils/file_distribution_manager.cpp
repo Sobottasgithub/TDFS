@@ -305,8 +305,9 @@ namespace tdfs {
           }
         }
       }
+      // INFO: Only remove snippet if no replication is left.
       if (this->fileLocationManager.getReplications(path, snippetId).size() == 0) {
-        // TODO: RM snippet
+        this->fileLocationManager.removeSnippet(path, snippetId);
       }
     }
 

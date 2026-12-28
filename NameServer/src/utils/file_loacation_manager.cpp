@@ -535,8 +535,11 @@ namespace tdfs {
     if (!status) {
       return false;
     }
+    return isMarkedAsDeleted(currentNode);
+  }
 
-    if (pugi::xml_attribute markedAsDeletedAttribute = currentNode.attribute("markedAsDeleted")) {
+  bool FileLocationManager::isMarkedAsDeleted(const pugi::xml_node &node) {
+    if (pugi::xml_attribute markedAsDeletedAttribute = node.attribute("markedAsDeleted")) {
       return markedAsDeletedAttribute.as_bool();
     } else {
       return false;
@@ -564,8 +567,11 @@ namespace tdfs {
         return false;
       }
     }
-  
-    currentNode.attribute("markedAsDeleted").set_value(true);
+    return markAsDeleted(currentNode);
+  }
+
+  bool FileLocationManager::markAsDeleted(const pugi::xml_node &node) {
+    node.attribute("markedAsDeleted").set_value(true);
     return storeXmlFile();
   }
 

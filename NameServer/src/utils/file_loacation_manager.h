@@ -73,6 +73,9 @@ namespace tdfs {
       bool storeXmlFile() const;
       [[nodiscard]] std::tuple<bool, pugi::xml_node> traverseToDir(const std::filesystem::path& dirPath) const;
 
+      bool isMarkedAsDeleted(const pugi::xml_node &node);
+      bool markAsDeleted(const pugi::xml_node &node);
+
       static void touchMeta(pugi::xml_node &node);
   };
 }

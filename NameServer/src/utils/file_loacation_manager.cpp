@@ -438,6 +438,26 @@ namespace tdfs {
     return false;
   }
 
+  std::vector<std::string> FileLocationManager::getNodeOwnersFromDir(const std::filesystem::path &dirPath) {
+    if (!this->xmlFile.empty()) {
+      auto [status, currentNode] = traverseToDir(dirPath);
+      if (!status) {
+        return {};
+      }
+      std::vector<std::string> resultNodeIps = {};
+      pugi::xml_node owners = currentNode.child("Owners");
+      const pugi::xpath_node_set nodes = owners.select_nodes("Node");
+      for (pugi::xpath_node nodePath : nodes) {
+        pugi::xml_node node = nodePath.node();
+        if (pugi::xml_attribute ipAttribute = node.attribute("ip")) {
+          resultNodeIps.emplace_back(ipAttribute.as_string());
+        }
+      }
+      return resultNodeIps;
+    }
+    return {};
+  }
+
   bool FileLocationManager::isExistingDir(const std::filesystem::path &dirPath) const {
     const auto [status, node] = traverseToDir(dirPath);
     if (isMarkedAsDeleted(dirPath)) {

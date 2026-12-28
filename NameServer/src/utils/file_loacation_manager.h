@@ -56,6 +56,7 @@ namespace tdfs {
       bool mkdir(const std::filesystem::path &dirPath);
       bool addNodeOwnerToDir(const std::filesystem::path &dirPath, const std::string nodeIp);
       bool removeNodeOwnerFromDir(const std::filesystem::path &dirPath, const std::string nodeIp);
+      [[nodiscard]] std::vector<std::string> getNodeOwnersFromDir(const std::filesystem::path &dirPath);
       [[nodiscard]] bool isExistingDir(const std::filesystem::path &dirPath) const;
 
       [[nodiscard]] std::tuple<bool, std::string> rmFile(const std::filesystem::path &filePath);

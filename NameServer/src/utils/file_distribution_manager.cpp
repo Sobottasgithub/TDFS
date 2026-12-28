@@ -312,7 +312,9 @@ namespace tdfs {
   }
 
   std::tuple<bool, std::string> FileDistributionManager::rmDir(const std::filesystem::path path, std::vector<std::string> computeNodeIps) {
-    this->fileLocationManager.markAsDeleted(path);
+    if (!this->fileLocationManager.markAsDeleted(path)) {
+      return {false, "Dir does not exist"};
+    }
 
     ttp2::PeerSessionController::AddressedPacket addressedPacket;
     addressedPacket.port = this->config.getNodePort();
@@ -341,11 +343,10 @@ namespace tdfs {
       }
     }
 
-    // TODO: IF has no owners --> del
-    if(this->fileLocationManager.rmDir(path)) {
-      return {true, ""};
+    if (this->fileLocationManager.getNodeOwnersFromDir(path).size() == 0) {
+      this->fileLocationManager.rmDir(path);
     }
-    return {false, "Dir does not exist"};
+    return {true, ""};
   }
 
   std::tuple<bool, std::shared_ptr<arrow::Table>> FileDistributionManager::copyToLocal(const std::filesystem::path fromFilePath, std::vector<std::string> computeNodeIps) {

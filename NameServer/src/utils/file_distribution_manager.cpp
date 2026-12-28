@@ -280,8 +280,9 @@ namespace tdfs {
 
     std::vector<FileLocationManager::Snippet> snippets = this->fileLocationManager.getSnippets(path);
     for (int index = 0; index < snippets.size(); index++) {
-      logger->log(tablog::DEBUG, "Snippet id " + std::to_string(snippets.at(index).id));
-      std::vector<FileLocationManager::Replication> replications = this->fileLocationManager.getReplications(path, snippets.at(index).id);
+      const unsigned int snippetId = snippets.at(index).id;
+      logger->log(tablog::DEBUG, "Snippet id " + std::to_string(snippetId));
+      std::vector<FileLocationManager::Replication> replications = this->fileLocationManager.getReplications(path, snippetId);
       for (int replicationIndex = 0; replicationIndex < replications.size(); replicationIndex++) {
         FileLocationManager::Replication replication = replications.at(0);
         rm.path = replication.filePath;
@@ -300,7 +301,7 @@ namespace tdfs {
           }
           ttp2::Packet::tdfs::Rm resultRm = std::get<ttp2::Packet::tdfs::Rm>(addressedPacket.packet.payload);
           if (resultRm.status) {
-            // TODO: RM replication
+            this->fileLocationManager.removeReplication(path, snippetId, replication.replicationId);
           }
         }
       }

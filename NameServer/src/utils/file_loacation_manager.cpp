@@ -301,6 +301,36 @@ namespace tdfs {
     return replicationCollection;
   }
 
+  bool FileLocationManager::removeReplication(const std::filesystem::path &filePath, const unsigned int snippetId, const unsigned int replicationId) {
+    std::vector<Replication> replicationCollection;
+    if (!this->xmlFile.empty()) {
+      auto [status, currentNode] = traverseToDir(filePath.parent_path());
+      if (!status) {
+        return false;
+      }
+
+      const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
+
+      if (pugi::xpath_node fileNode = currentNode.select_node(fileXmlPath.c_str())) {
+        pugi::xml_node file = fileNode.node();
+        const std::string snippetXmlPath = "Snippet[@id='" + std::to_string(snippetId) + "']";
+
+        if (pugi::xpath_node selectedSnippetPath = file.select_node(snippetXmlPath.c_str())) {
+          pugi::xml_node snippet = selectedSnippetPath.node();
+
+          const std::string replicationXmlPath = "Replication[@id='" + std::to_string(replicationId) + "']";
+
+          if (pugi::xpath_node selectedReplicationPath = snippet.select_node(replicationXmlPath.c_str())) {
+            bool status = snippet.remove_child(selectedReplicationPath.node());
+            storeXmlFile();
+            return status;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   std::vector<std::filesystem::path> FileLocationManager::getFileNames(const std::filesystem::path &directory) const {
     std::vector<std::filesystem::path> fileNames;
 

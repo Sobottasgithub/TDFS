@@ -51,6 +51,7 @@ namespace tdfs {
                              const std::filesystem::path &snippetStoragePath,
                              const std::string &storageNodeIpv4);
       [[nodiscard]] std::vector<Replication> getReplications(const std::filesystem::path &filePath, unsigned int snippetId) const;
+      bool removeReplication(const std::filesystem::path &filePath, const unsigned int snippetId, const unsigned int replicationId);
       [[nodiscard]] std::vector<std::filesystem::path> getFileNames(const std::filesystem::path &directory) const;
       [[nodiscard]] std::tuple<bool, std::vector<std::string>> ls(const std::filesystem::path& path) const;
       bool mkdir(const std::filesystem::path &dirPath);

@@ -60,6 +60,8 @@ namespace tdfs {
       [[nodiscard]] std::tuple<bool, std::string> rmFile(const std::filesystem::path &filePath);
       bool rmDir(const std::filesystem::path &dirPath);
       [[nodiscard]] std::tuple<bool, std::string, std::string> selectReplication(const std::filesystem::path &filePath, int snippetIndex, int replicationIndex) const;
+      bool isMarkedAsDeleted(const std::filesystem::path &path);
+      bool markAsDeleted(const std::filesystem::path &path);
       [[nodiscard]] Meta getMeta(const std::filesystem::path &path) const;
 
     private:

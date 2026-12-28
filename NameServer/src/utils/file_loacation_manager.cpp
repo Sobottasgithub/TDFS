@@ -84,6 +84,7 @@ namespace tdfs {
       if (!match) {
         pugi::xml_node newFile = currentNode.append_child("File");
         newFile.append_attribute("name") = realFileName;
+        newFile.append_attribute("markedAsDeleted") = false;
         touchMeta(newFile);
 
         if (storeXmlFile()) {
@@ -397,6 +398,7 @@ namespace tdfs {
         if (!found) {
           pugi::xml_node newDir = currentNode.append_child("Dir");
           newDir.append_attribute("name") = dirIterator->string();
+          newDir.append_attribute("markedAsDeleted") = false;
           touchMeta(newDir);
           newDir.append_child("Owners");
           currentNode = newDir;
@@ -416,7 +418,6 @@ namespace tdfs {
       if (!status) {
         return false;
       }
-      logger->log(tablog::DEBUG, "#####################################");
       pugi::xml_node ownerNode = currentNode.child("Owners");
       pugi::xml_node newOwnerNode = ownerNode.append_child("Node");
       newOwnerNode.append_attribute("ip") = nodeIp;
@@ -530,6 +531,58 @@ namespace tdfs {
       return {false, "", ""};
     }
     return {true, ip, path};
+  }
+
+  bool FileLocationManager::isMarkedAsDeleted(const std::filesystem::path &path) {
+    pugi::xml_node currentNode;
+    bool status;
+    if (path.has_extension()) {
+      std::tie(status, currentNode) = traverseToDir(path.parent_path());
+    } else {
+      std::tie(status, currentNode) = traverseToDir(path);
+      const std::string realName = path.filename().string();
+      currentNode = currentNode.select_node(("File[@name='" + realName + "']").c_str()).node();
+      bool fileExists = currentNode;
+      if (!fileExists) {
+        return false;
+      }
+    }
+    
+    if (!status) {
+      return false;
+    }
+
+    if (pugi::xml_attribute markedAsDeletedAttribute = currentNode.attribute("markedAsDeleted")) {
+      return markedAsDeletedAttribute.as_bool();
+    } else {
+      return false;
+    }
+    return false;
+  }
+
+  bool FileLocationManager::markAsDeleted(const std::filesystem::path &path) {
+    pugi::xml_node currentNode;
+    bool status;
+    if (path.has_extension()) {
+      std::tie(status, currentNode) = traverseToDir(path.parent_path());
+    } else {
+      std::tie(status, currentNode) = traverseToDir(path);
+    }
+
+    if (!status || !currentNode) {
+      return false;
+    }
+
+    if (path.has_extension()) {
+      const std::string realName = path.filename().string();
+      currentNode = currentNode.select_node(("File[@name='" + realName + "']").c_str()).node();
+      if (!currentNode) {
+        return false;
+      }
+    }
+  
+    currentNode.attribute("markedAsDeleted").set_value(true);
+    return storeXmlFile();
   }
 
   FileLocationManager::Meta FileLocationManager::getMeta(const std::filesystem::path &path) const {

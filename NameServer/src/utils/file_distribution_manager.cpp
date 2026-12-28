@@ -271,7 +271,7 @@ namespace tdfs {
   }
 
   std::tuple<bool, std::string> FileDistributionManager::rmFile(const std::filesystem::path path) {
-    // TODO: Mark entire file as deleted in file distribution manager
+    this->fileLocationManager.markAsDeleted(path);
 
     ttp2::PeerSessionController::AddressedPacket addressedPacket;
     addressedPacket.port = this->config.getNodePort();
@@ -312,7 +312,7 @@ namespace tdfs {
   }
 
   std::tuple<bool, std::string> FileDistributionManager::rmDir(const std::filesystem::path path, std::vector<std::string> computeNodeIps) {
-    // TODO: Mark file as deleted
+    this->fileLocationManager.markAsDeleted(path);
 
     ttp2::PeerSessionController::AddressedPacket addressedPacket;
     addressedPacket.port = this->config.getNodePort();

@@ -305,11 +305,16 @@ namespace tdfs {
           }
         }
       }
-      // TODO: RM snippet if snippet is empty
+      if (this->fileLocationManager.getReplications(path, snippetId).size() == 0) {
+        // TODO: RM snippet
+      }
     }
 
-    // TODO: RM file if file is empty
-    return this->fileLocationManager.rmFile(path);
+    if (this->fileLocationManager.getSnippets(path).size() == 0) {
+      return this->fileLocationManager.rmFile(path);
+    }
+    logger->log(tablog::WARNING, "Rm can not delete files because there are still nodes with snippets.");
+    return {true, ""};
   }
 
   std::tuple<bool, std::string> FileDistributionManager::rmDir(const std::filesystem::path path, std::vector<std::string> computeNodeIps) {

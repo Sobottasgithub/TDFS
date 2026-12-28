@@ -11,6 +11,7 @@
 #include <tablog.h>
 #include <tablog_registry.h>
 #include <tuple>
+#include <type_traits>
 
 namespace tdfs {
   FileLocationManager::FileLocationManager() {
@@ -333,6 +334,10 @@ namespace tdfs {
       // INFO: Get contents
       for (pugi::xpath_node filePath : currentNode) {
         pugi::xml_node file = filePath.node();
+        if (isMarkedAsDeleted(file)) {
+          continue;
+        }
+
         if (std::string fileXmlName = file.name(); fileXmlName == "File") {
           if (pugi::xml_attribute nameAttribute = file.attribute("name")) {
             if (std::filesystem::path fileName(nameAttribute.as_string()); fileName.parent_path().empty() || fileName.parent_path() == "/") {
@@ -413,30 +418,8 @@ namespace tdfs {
   }
 
   bool FileLocationManager::isExistingDir(const std::filesystem::path &dirPath) const {
-    if (!this->xmlFile.empty()) {
-      pugi::xml_node currentNode = this->xmlFile.child("Files");
-      
-      auto dirIterator = dirPath.begin();
-      for (++dirIterator; dirIterator != dirPath.end(); ++dirIterator) {
-        bool found = false;
-        for (pugi::xpath_node xmlDirPath : currentNode) {
-          pugi::xml_node xmlDirNode = xmlDirPath.node();
-          if (std::string xmlDirName = xmlDirNode.name(); xmlDirName == "Dir") {
-            if (pugi::xml_attribute nameAttribute = xmlDirNode.attribute("name")) {
-              if (const std::string currentName = nameAttribute.as_string(); currentName == dirIterator->string()) {
-                currentNode = xmlDirNode;
-                found = true;
-              }
-            }
-          }
-        }
-
-        if (!found) {
-          return false;
-        }
-      }
-    }
-    return true;
+    const auto [status, node] = traverseToDir(dirPath);
+    return status;
   }
 
   std::tuple<bool, pugi::xml_node> FileLocationManager::traverseToDir(const std::filesystem::path& dirPath) const {
@@ -449,6 +432,9 @@ namespace tdfs {
         if (std::string xmlDirName = xmlDirNode.name(); xmlDirName == "Dir") {
           if (pugi::xml_attribute nameAttribute = xmlDirNode.attribute("name")) {
             if (const std::string currentName = nameAttribute.as_string(); currentName == dirIterator->string()) {
+              if (isMarkedAsDeleted(xmlDirNode)) {
+                continue;
+              }
               currentNode = xmlDirNode;
               found = true;
             }
@@ -517,7 +503,7 @@ namespace tdfs {
     return {true, ip, path};
   }
 
-  bool FileLocationManager::isMarkedAsDeleted(const std::filesystem::path &path) {
+  bool FileLocationManager::isMarkedAsDeleted(const std::filesystem::path &path) const {
     pugi::xml_node currentNode;
     bool status;
     if (path.has_extension()) {
@@ -531,14 +517,14 @@ namespace tdfs {
         return false;
       }
     }
-    
+
     if (!status) {
       return false;
     }
     return isMarkedAsDeleted(currentNode);
   }
 
-  bool FileLocationManager::isMarkedAsDeleted(const pugi::xml_node &node) {
+  bool FileLocationManager::isMarkedAsDeleted(const pugi::xml_node &node) const {
     if (pugi::xml_attribute markedAsDeletedAttribute = node.attribute("markedAsDeleted")) {
       return markedAsDeletedAttribute.as_bool();
     } else {

@@ -60,7 +60,7 @@ namespace tdfs {
       [[nodiscard]] std::tuple<bool, std::string> rmFile(const std::filesystem::path &filePath);
       bool rmDir(const std::filesystem::path &dirPath);
       [[nodiscard]] std::tuple<bool, std::string, std::string> selectReplication(const std::filesystem::path &filePath, int snippetIndex, int replicationIndex) const;
-      bool isMarkedAsDeleted(const std::filesystem::path &path);
+      bool isMarkedAsDeleted(const std::filesystem::path &path) const;
       bool markAsDeleted(const std::filesystem::path &path);
       [[nodiscard]] Meta getMeta(const std::filesystem::path &path) const;
 
@@ -73,7 +73,7 @@ namespace tdfs {
       bool storeXmlFile() const;
       [[nodiscard]] std::tuple<bool, pugi::xml_node> traverseToDir(const std::filesystem::path& dirPath) const;
 
-      bool isMarkedAsDeleted(const pugi::xml_node &node);
+      bool isMarkedAsDeleted(const pugi::xml_node &node) const;
       bool markAsDeleted(const pugi::xml_node &node);
 
       static void touchMeta(pugi::xml_node &node);

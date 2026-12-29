@@ -47,6 +47,7 @@ namespace tdfs {
       void peerControllerSession();
       void handleNameServerResponseSession();
       void handleApiRequestSession();
+      std::tuple<bool, int> waitForUdpResponse(const std::string& ip, const int& port, const int& processId);
 
       int generateProcessId(int length);
   };

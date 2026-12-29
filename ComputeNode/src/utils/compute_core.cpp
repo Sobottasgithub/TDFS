@@ -300,4 +300,37 @@ namespace tdfs {
     std::uniform_int_distribution<int> distribution(start, end);
     return distribution(generator);
   }
+
+  std::tuple<bool, int> ComputeCore::waitForUdpResponse(const std::string& ip, const int& port, const int& processId) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+
+    bool hasPacketResponse = false;
+    int matchingPacketIndex = -1;
+    while (std::chrono::steady_clock::now() < deadline) {
+      int receivedQueueSize = this->peerSessionController->receiveQueueSize();
+      for (int index = 0; index < receivedQueueSize; index++) {
+        ttp2::PeerSessionController::PacketInfo packetInfo = this->peerSessionController->peekReceivedQueue(index);
+        if (packetInfo.ip == ip &&
+            packetInfo.port - 1 == port &&
+            packetInfo.processId == processId) {
+          matchingPacketIndex = index;
+          hasPacketResponse = true;
+          break;
+        }
+      }
+
+      if (hasPacketResponse) {
+        break;
+      }
+
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+
+    if (!hasPacketResponse) {
+      logger->log(tablog::WARNING, "Node " + ip + " timed out");
+      return {false, 0};
+    }
+
+    return {true, matchingPacketIndex};
+  }
 }

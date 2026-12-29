@@ -26,7 +26,7 @@ namespace tdfs {
                                                           const std::vector<std::string>& nodeIps);
       std::tuple<bool, std::string> cd(const std::filesystem::path currentPath, const std::filesystem::path cdDirPath);
       std::tuple<bool, std::string> rm(const std::filesystem::path path, bool recursive, std::vector<std::string> computeNodeIps);
-      std::tuple<bool, std::shared_ptr<arrow::Table>> copyToLocal(const std::filesystem::path fromFilePath, std::vector<std::string> computeNodeIps);
+      std::tuple<bool, ttp2::Packet::tdfs::Snippet> copyToLocal(const std::filesystem::path fromFilePath, std::vector<std::string> computeNodeIps);
 
     private:
       std::shared_ptr<tablog::Tablog> logger;

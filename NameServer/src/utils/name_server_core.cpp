@@ -96,10 +96,9 @@ namespace tdfs {
       } else if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
         ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
         std::vector<std::string> discoveredComputeNodes = getComputeNodes();
-        auto [status, resultTable] = fileDistributionManager.copyToLocal(copyToLocal.fromFilePath, discoveredComputeNodes);
+        auto [status, snippetPacket] = fileDistributionManager.copyToLocal(copyToLocal.fromFilePath, discoveredComputeNodes);
         if (status) {
-          copyToLocal.payload = resultTable;
-          addressedPacket.packet.payload = copyToLocal;
+          addressedPacket.packet.payload = snippetPacket;
         } else {
           ttp2::Packet::tdfs::Error error;
           error.status = false;

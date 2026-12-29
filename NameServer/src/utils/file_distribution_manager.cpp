@@ -356,69 +356,15 @@ namespace tdfs {
     return {true, ""};
   }
 
-  std::tuple<bool, std::shared_ptr<arrow::Table>> FileDistributionManager::copyToLocal(const std::filesystem::path fromFilePath, std::vector<std::string> computeNodeIps) {
-    std::shared_ptr<arrow::Table> resultTable = nullptr;
-
-    ttp2::PeerSessionController::AddressedPacket addressedPacket;
-    addressedPacket.port = this->config.getNodePort();
-    ttp2::Packet::Packet packet;
-    ttp2::Packet::tdfs::CopyToLocal copyToLocal;
-
+  std::tuple<bool, ttp2::Packet::tdfs::Snippet> FileDistributionManager::copyToLocal(const std::filesystem::path fromFilePath, std::vector<std::string> computeNodeIps) {
+    ttp2::Packet::tdfs::Snippet snippetPacket;
+    snippetPacket.filePath = fromFilePath;
+    snippetPacket.status = true;
     std::vector<FileLocationManager::Snippet> snippets = this->fileLocationManager.getSnippets(fromFilePath);
-    int replicationIndex = 0;
     for (int snippetIndex = 0; snippetIndex < snippets.size(); snippetIndex++) {
-      if (replicationIndex < this->fileLocationManager.getReplications(fromFilePath, snippetIndex).size()) {
-        auto [status, ip, path] = this->fileLocationManager.selectReplication(fromFilePath, snippetIndex, replicationIndex);
-        // INFO ERROR: File or Directory does not exist
-        if (!status) {
-          return {false, nullptr};
-        }
-
-        // INFO: check if required node is online
-        int discoveredCount = count(computeNodeIps.begin(), computeNodeIps.end(), ip);
-        if (discoveredCount > 0) {
-          copyToLocal.fromFilePath = path;
-          packet.payload = copyToLocal;
-          addressedPacket.packet = packet;
-          addressedPacket.ip = ip;
-          this->peerSessionController->sendPacket(addressedPacket);
-          logger->log(tablog::DEBUG, "ip: " + ip + " path: " + path);
-
-          const auto& [status, packetIndex] = waitForResponse(addressedPacket.ip, addressedPacket.port, addressedPacket.packet.processId);
-
-          if (!status) {
-            logger->log(tablog::WARNING, "Node with replication was not reachable");
-            replicationIndex++;
-            snippetIndex--;
-            continue;
-          }
-
-          ttp2::PeerSessionController::AddressedPacket receivedAddressedPacket = this->peerSessionController->popReceivedPacket(packetIndex);
-
-          if (!std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(receivedAddressedPacket.packet.payload)) {
-            logger->log(tablog::ERROR, "CopyToLocal received same processId but unexpected packet type");
-            return {false, nullptr};
-          }
-
-          // INFO: Concat tables
-          std::shared_ptr<arrow::Table> currentTable = std::get<ttp2::Packet::tdfs::CopyToLocal>(receivedAddressedPacket.packet.payload).payload;
-          if (resultTable != nullptr) {
-            std::vector<std::shared_ptr<arrow::Table>> tables = {resultTable, currentTable};
-            arrow::ConcatenateTablesOptions options = arrow::ConcatenateTablesOptions::Defaults();
-            resultTable = arrow::ConcatenateTables(tables, options).ValueOrDie();
-          } else {
-            resultTable = currentTable;
-          }
-          replicationIndex = 0;
-        } else {
-          // INFO: Try next replication
-          logger->log(tablog::WARNING, "Node " + ip + " was not reachable. Trying next replication.");
-          replicationIndex++;
-          snippetIndex--;
-        }
-      }
+      snippetPacket.snippetIds.emplace_back(snippets.at(snippetIndex).id);
     }
-    return {true, resultTable};
+    return {true, snippetPacket};
   }
 
   void FileDistributionManager::setNextNodeReplicationIndex(int &nodeReplicationDistributionIndex, const int computeNodeIpCount) {

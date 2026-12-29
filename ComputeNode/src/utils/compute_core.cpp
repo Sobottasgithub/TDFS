@@ -158,20 +158,12 @@ namespace tdfs {
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Error>(packet.payload)) {
         ttp2::Packet::tdfs::Error error = std::get<ttp2::Packet::tdfs::Error>(packet.payload);
         pushSolutionToApiSocket(packet.requestId, packet);
-      } else if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
-        ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
-
-        // INFO: If the toFilePath is provided by the Name node it is supposed to be handed back to the cli
-        if (copyToLocal.toFilePath.compare("")) {
-          pushSolutionToApiSocket(packet.requestId, packet);
-          continue;
-        }
-
-        this->fileManager->loadFile(&copyToLocal);
-        packet.payload = copyToLocal;
-        addressedPacket.packet = packet;
-        addressedPacket.port = addressedPacket.port-1;
-        this->peerSessionController->sendPacket(addressedPacket);
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::Snippet>(packet.payload)) {
+        ttp2::Packet::tdfs::Snippet snippetPacket = std::get<ttp2::Packet::tdfs::Snippet>(packet.payload);
+        // TODO: for snippet get replication from name server
+        //       get replication from compute node and concat
+        //       on failure try to get next
+        //       if no replication left return error
       }
       logger->log(tablog::DEBUG, "Received packet from Name Server");
     }

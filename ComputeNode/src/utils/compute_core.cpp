@@ -166,8 +166,11 @@ namespace tdfs {
         addressedPacket.port = config.getNameServerPort();
         ttp2::Packet::tdfs::Replication replicationPacket;
         replicationPacket.filePath = snippetPacket.filePath;
+        int replicationId = 0;
         for (const int& snippetId : snippetPacket.snippetIds) {
+          // INFO: Get replication information from Name Server
           replicationPacket.snippetId = snippetId;
+          replicationPacket.replicationId = replicationId;
           packet.payload = replicationPacket;
           addressedPacket.packet = packet;
           this->peerSessionController->sendPacket(addressedPacket);
@@ -176,13 +179,22 @@ namespace tdfs {
             continue;
           }
           ttp2::PeerSessionController::AddressedPacket resultAddressedPacket = this->peerSessionController->popReceivedPacket(index);
+          if (!std::holds_alternative<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload)) {
+            logger->log(tablog::ERROR, "Expected replication as packet result!");
+            break; // TODO: Send error to CLI that copyToLocal can not be satisfied
+          }
+          // INFO: Get replication from Compute Node
+          ttp2::Packet::tdfs::Replication resultReplication = std::get<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload);
+          ttp2::PeerSessionController::AddressedPacket computeNodeAddressedPacket;
+          computeNodeAddressedPacket.ip = resultReplication.ip;
+          computeNodeAddressedPacket.port = resultReplication.port;
+          computeNodeAddressedPacket.packet = resultAddressedPacket.packet;
+          this->peerSessionController->sendPacket(computeNodeAddressedPacket);
         }
-        // TODO: for snippet get replication from name server
-        //       get replication from compute node and concat
-        //       on failure try to get next
-        //       if no replication left return error
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::Replication>(packet.payload)){
+        logger->log(tablog::DEBUG, "Received Replication Packet");
       }
-      logger->log(tablog::DEBUG, "Received packet from Name Server");
+      logger->log(tablog::DEBUG, "Received packet in handle response session");
     }
   }
 

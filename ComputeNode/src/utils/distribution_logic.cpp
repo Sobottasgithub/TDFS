@@ -87,28 +87,61 @@ namespace tdfs {
           packet.payload = replicationPacket;
           addressedPacket.packet = packet;
           this->peerSessionController->sendPacket(addressedPacket);
-          // FIXME!
-          // const auto &[status, index] = waitForUdpResponse(addressedPacket.ip, addressedPacket.port, packet.processId);
-          // if (!status) {
-          //   continue;
-          // }
-          // ttp2::PeerSessionController::AddressedPacket resultAddressedPacket = this->peerSessionController->popReceivedPacket(index);
-          // if (!std::holds_alternative<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload)) {
-          //   logger->log(tablog::ERROR, "Expected replication as packet result!");
-          //   break; // TODO: Send error to CLI that copyToLocal can not be satisfied
-          // }
-          // // INFO: Get replication from Compute Node
-          // ttp2::Packet::tdfs::Replication resultReplication = std::get<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload);
-          // ttp2::PeerSessionController::AddressedPacket computeNodeAddressedPacket;
-          // computeNodeAddressedPacket.ip = resultReplication.ip;
-          // computeNodeAddressedPacket.port = resultReplication.port;
-          // computeNodeAddressedPacket.packet = resultAddressedPacket.packet;
-          // this->peerSessionController->sendPacket(computeNodeAddressedPacket);
+
+          const auto &[status, index] = waitForUdpResponse(addressedPacket.ip, addressedPacket.port, packet.processId);
+          if (!status) {
+            continue;
+          }
+          ttp2::PeerSessionController::AddressedPacket resultAddressedPacket = this->peerSessionController->popReceivedPacket(index);
+          if (!std::holds_alternative<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload)) {
+            logger->log(tablog::ERROR, "Expected replication as packet result!");
+            break; // TODO: Send error to CLI that copyToLocal can not be satisfied
+          }
+          // INFO: Get replication from Compute Node
+          ttp2::Packet::tdfs::Replication resultReplication = std::get<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload);
+          ttp2::PeerSessionController::AddressedPacket computeNodeAddressedPacket;
+          computeNodeAddressedPacket.ip = resultReplication.ip;
+          computeNodeAddressedPacket.port = resultReplication.port;
+          computeNodeAddressedPacket.packet = resultAddressedPacket.packet;
+          this->peerSessionController->sendPacket(computeNodeAddressedPacket);
         }
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Replication>(packet.payload)){
         logger->log(tablog::DEBUG, "Received Replication Packet");
       }
       logger->log(tablog::DEBUG, "Received packet in handle response session");
     }
+  }
+
+  std::tuple<bool, int> DistributionLogic::waitForUdpResponse(const std::string& ip, const int& port, const int& processId) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+
+    bool hasPacketResponse = false;
+    int matchingPacketIndex = -1;
+    while (std::chrono::steady_clock::now() < deadline) {
+      int receivedQueueSize = this->peerSessionController->receiveQueueSize();
+      for (int index = 0; index < receivedQueueSize; index++) {
+        ttp2::PeerSessionController::PacketInfo packetInfo = this->peerSessionController->peekReceivedQueue(index);
+        if (packetInfo.ip == ip &&
+            packetInfo.port-1 == port &&
+            packetInfo.processId == processId) {
+          matchingPacketIndex = index;
+          hasPacketResponse = true;
+          break;
+        }
+      }
+
+      if (hasPacketResponse) {
+        break;
+      }
+
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+
+    if (!hasPacketResponse) {
+      logger->log(tablog::WARNING, "NameServer " + ip + " timed out");
+      return {false, 0};
+    }
+
+    return {true, matchingPacketIndex};
   }
 }

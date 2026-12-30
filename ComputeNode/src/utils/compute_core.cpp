@@ -128,7 +128,7 @@ namespace tdfs {
         std::vector<std::string> discoveredNameServers = this->clientDiscovery->getDiscoveredAddresses();
         const int nameServerPort = config.getNameServerPort();
         if (discoveredNameServers.size() > 0) {
-          const std::string nameServerIp = discoveredNameServers.at(0);
+          const std::string nameServerIp = getNameServerIp();
           {
             while (!this->apiRequests.empty()) {
               ttp2::Packet::Packet currentPacket = apiRequests.at(0);
@@ -219,6 +219,11 @@ namespace tdfs {
       this->isApiSolutionTriggered = true;
     }
     nameResponseConditionalVariable.notify_all();
+  }
+
+  std::string ComputeCore::getNameServerIp() {
+    std::lock_guard<std::mutex> lock(nameServerIpMutex);
+    return this->clientDiscovery->getDiscoveredAddresses().at(0);
   }
 
   int ComputeCore::generateProcessId(int length) {

@@ -74,8 +74,7 @@ namespace tdfs {
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Snippet>(packet.payload)) {
         ttp2::Packet::tdfs::Snippet snippetPacket = std::get<ttp2::Packet::tdfs::Snippet>(packet.payload);
 
-        // FIXME!
-        // addressedPacket.ip = this->clientDiscovery->getDiscoveredAddresses().at(0);
+        addressedPacket.ip = computeCore.getNameServerIp();
         addressedPacket.port = config.getNameServerPort();
         ttp2::Packet::tdfs::Replication replicationPacket;
         replicationPacket.filePath = snippetPacket.filePath;

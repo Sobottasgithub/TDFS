@@ -28,6 +28,8 @@ namespace tdfs {
 
       void triggerCliNameServerResponseSession();
 
+      std::string getNameServerIp();
+
     private:
       std::shared_ptr<tablog::Tablog> logger;
       std::shared_ptr<FileManager> fileManager;
@@ -42,6 +44,8 @@ namespace tdfs {
       std::mutex apiSolutionMutex;
       bool isApiSolutionTriggered = false;
       std::map<int, std::vector<ttp2::Packet::Packet>> apiSolutionMap;
+
+      std::mutex nameServerIpMutex;
 
       void udpDiscoverySession();
       void peerControllerSession();

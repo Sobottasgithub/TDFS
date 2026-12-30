@@ -108,6 +108,13 @@ namespace tdfs {
 
         addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
         this->peerSessionController->sendPacket(addressedPacket);
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::Replication>(packet.payload)) {
+        ttp2::Packet::tdfs::Replication replication = std::get<ttp2::Packet::tdfs::Replication>(packet.payload);
+        bool status = fileDistributionManager.getReplicationByIndex(replication);
+        packet.payload = replication;
+        addressedPacket.packet = packet;
+        addressedPacket.port = addressedPacket.port - 1;
+        this->peerSessionController->sendPacket(addressedPacket);
       }
     }
 

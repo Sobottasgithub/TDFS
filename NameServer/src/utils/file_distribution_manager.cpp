@@ -367,6 +367,20 @@ namespace tdfs {
     return {true, snippetPacket};
   }
 
+  bool FileDistributionManager::getReplicationByIndex(ttp2::Packet::tdfs::Replication &replicationPacket) {
+    std::vector<FileLocationManager::Replication> replications = this->fileLocationManager.getReplications(replicationPacket.filePath, replicationPacket.snippetId);
+    for (FileLocationManager::Replication replication : replications) {
+      if (replication.replicationId == replicationPacket.replicationId) {
+        replicationPacket.ip = replication.storageNodeIpv4;
+        replicationPacket.port = this->config.getNodePort();
+        replicationPacket.status = true;
+        return true;
+      }
+    }
+    replicationPacket.status = false;
+    return false;
+  }
+
   void FileDistributionManager::setNextNodeReplicationIndex(int &nodeReplicationDistributionIndex, const int computeNodeIpCount) {
     if (nodeReplicationDistributionIndex + 1 == computeNodeIpCount) {
       nodeReplicationDistributionIndex = 0;

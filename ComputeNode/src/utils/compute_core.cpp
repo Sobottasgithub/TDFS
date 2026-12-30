@@ -4,6 +4,7 @@
 
 #include <ttp2/network_helpers.h>
 #include <ttp2/packet_types.h>
+#include <ttp2/peer_session_controller.h>
 #include <ttp2/tdfs_packet_types.h>
 
 #include <mutex>
@@ -111,6 +112,7 @@ namespace tdfs {
   }
 
   void ComputeCore::handleNameServerResponseSession() {
+    tdfs::Config& config = tdfs::Config::getInstance();
     while (this->peerSessionController->isConnected()) {
       ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
       ttp2::Packet::Packet packet = addressedPacket.packet;
@@ -137,7 +139,6 @@ namespace tdfs {
         pushSolutionToApiSocket(packet.requestId, packet);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::FloatingNode>(packet.payload)) {
         ttp2::Packet::tdfs::FloatingNode floatingNode = std::get<ttp2::Packet::tdfs::FloatingNode>(packet.payload);
-        tdfs::Config& config = tdfs::Config::getInstance();
         floatingNode.isFloating = config.getIsFloatingNode();
         packet.payload = floatingNode;
         addressedPacket.packet = packet;
@@ -160,6 +161,22 @@ namespace tdfs {
         pushSolutionToApiSocket(packet.requestId, packet);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Snippet>(packet.payload)) {
         ttp2::Packet::tdfs::Snippet snippetPacket = std::get<ttp2::Packet::tdfs::Snippet>(packet.payload);
+
+        addressedPacket.ip = this->clientDiscovery->getDiscoveredAddresses().at(0);
+        addressedPacket.port = config.getNameServerPort();
+        ttp2::Packet::tdfs::Replication replicationPacket;
+        replicationPacket.filePath = snippetPacket.filePath;
+        for (const int& snippetId : snippetPacket.snippetIds) {
+          replicationPacket.snippetId = snippetId;
+          packet.payload = replicationPacket;
+          addressedPacket.packet = packet;
+          this->peerSessionController->sendPacket(addressedPacket);
+          const auto &[status, index] = waitForUdpResponse(addressedPacket.ip, addressedPacket.port, packet.processId);
+          if (!status) {
+            continue;
+          }
+          ttp2::PeerSessionController::AddressedPacket resultAddressedPacket = this->peerSessionController->popReceivedPacket(index);
+        }
         // TODO: for snippet get replication from name server
         //       get replication from compute node and concat
         //       on failure try to get next
@@ -311,7 +328,7 @@ namespace tdfs {
       for (int index = 0; index < receivedQueueSize; index++) {
         ttp2::PeerSessionController::PacketInfo packetInfo = this->peerSessionController->peekReceivedQueue(index);
         if (packetInfo.ip == ip &&
-            packetInfo.port - 1 == port &&
+            packetInfo.port-1 == port &&
             packetInfo.processId == processId) {
           matchingPacketIndex = index;
           hasPacketResponse = true;
@@ -327,7 +344,7 @@ namespace tdfs {
     }
 
     if (!hasPacketResponse) {
-      logger->log(tablog::WARNING, "Node " + ip + " timed out");
+      logger->log(tablog::WARNING, "NameServer " + ip + " timed out");
       return {false, 0};
     }
 

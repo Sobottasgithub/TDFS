@@ -1,6 +1,7 @@
 #include "compute_core.h"
 
 #include "config/config.h"
+#include "distribution_logic.h"
 
 #include <ttp2/network_helpers.h>
 #include <ttp2/packet_types.h>
@@ -10,16 +11,16 @@
 #include <mutex>
 #include <client_discovery.h>
 #include <string>
-#include <tablog.h>
 #include <thread>
 #include <random>
 #include <chrono>
 #include <cstdint>
 #include <cstddef>
 #include <functional>
-
-#include <tablog_registry.h>
 #include <variant>
+
+#include <tablog.h>
+#include <tablog_registry.h>
 
 namespace tdfs {
   ComputeCore::ComputeCore() {
@@ -94,6 +95,7 @@ namespace tdfs {
       handleApiRequestSession();
      });
 
+    DistributionLogic distributionLogic;
     std::thread handleNameServerResponseThread([this]() {
       handleNameServerResponseSession();
     });

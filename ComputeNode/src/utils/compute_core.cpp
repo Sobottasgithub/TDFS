@@ -94,9 +94,9 @@ namespace tdfs {
       handleApiRequestSession();
      });
 
-    DistributionLogic distributionLogic(this->peerSessionController, this->fileManager);
-    std::thread handleNameServerResponseThread([this, &distributionLogic]() {
-      distributionLogic.handleDistributionSession(*this);
+    DistributionLogic distributionLogic(this, this->peerSessionController, this->fileManager);
+    std::thread handleNameServerResponseThread([ &distributionLogic]() {
+      distributionLogic.handleDistributionSession();
     });
 
     if (handleNameServerResponseThread.joinable()) {

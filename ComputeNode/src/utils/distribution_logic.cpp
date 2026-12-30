@@ -15,100 +15,143 @@
 #include <tablog_registry.h>
 
 namespace tdfs {
-  DistributionLogic::DistributionLogic(std::shared_ptr<ttp2::PeerSessionController> peerSessionController, std::shared_ptr<FileManager> fileManager) {
+  DistributionLogic::DistributionLogic(ComputeCore *computeCore, std::shared_ptr<ttp2::PeerSessionController> peerSessionController, std::shared_ptr<FileManager> fileManager) {
     tablog::TablogRegistry* registry = &tablog::TablogRegistry::getInstance();
     this->logger = registry->get("TDFS");
     this->logger->log(tablog::DEBUG, "Init distribution logic");
     this->peerSessionController = peerSessionController;
     this->fileManager = fileManager;
+    this->computeCore = computeCore;
   }
 
-  void DistributionLogic::handleDistributionSession(ComputeCore &computeCore) {
-    tdfs::Config& config = tdfs::Config::getInstance();
+  void DistributionLogic::handleDistributionSession() {
     while (this->peerSessionController->isConnected()) {
       ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
       ttp2::Packet::Packet packet = addressedPacket.packet;
-      if (std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload)) {
-        ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(packet.payload);
-        this->fileManager->storeFile(copyFromLocal);
+      if (std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(addressedPacket.packet.payload)) {
+        handleCopyFromLocal(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::LsSolution>(packet.payload)) {
-        ttp2::Packet::tdfs::LsSolution lsSolution = std::get<ttp2::Packet::tdfs::LsSolution>(packet.payload);
-        computeCore.pushSolutionToApiSocket(packet.requestId, packet);
+        handleLs(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
-        ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
-        if (mkdir.createOnNode) {
-          mkdir.status = this->fileManager->createDirectory(mkdir.dirPath);
-          packet.payload = mkdir;
-          addressedPacket.packet = packet;
-          addressedPacket.port = addressedPacket.port-1;
-          this->peerSessionController->sendPacket(addressedPacket);
-          logger->log(tablog::DEBUG, "Confirm!");
-        } else {
-          computeCore.pushSolutionToApiSocket(packet.requestId, packet);
-        }
+        handleMkdir(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
-        ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
-        computeCore.pushSolutionToApiSocket(packet.requestId, packet);
+        handleCd(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::FloatingNode>(packet.payload)) {
-        ttp2::Packet::tdfs::FloatingNode floatingNode = std::get<ttp2::Packet::tdfs::FloatingNode>(packet.payload);
-        floatingNode.isFloating = config.getIsFloatingNode();
-        packet.payload = floatingNode;
-        addressedPacket.packet = packet;
-        addressedPacket.port = addressedPacket.port-1;
-        this->peerSessionController->sendPacket(addressedPacket);
+        handleFloatingNode(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)) {
-        ttp2::Packet::tdfs::Rm rm = std::get<ttp2::Packet::tdfs::Rm>(packet.payload);
-        // INFO: Check if file
-        if (std::filesystem::path(rm.path).has_extension()) {
-          rm.status = this->fileManager->rmFile(rm.path);
-        } else {
-          rm.status = this->fileManager->rmDir(rm.path);
-        }
-        packet.payload = rm;
-        addressedPacket.packet = packet;
-        addressedPacket.port = addressedPacket.port-1;
-        this->peerSessionController->sendPacket(addressedPacket);  
+        handleRm(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Error>(packet.payload)) {
-        ttp2::Packet::tdfs::Error error = std::get<ttp2::Packet::tdfs::Error>(packet.payload);
-        computeCore.pushSolutionToApiSocket(packet.requestId, packet);
+        handleError(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::Snippet>(packet.payload)) {
-        ttp2::Packet::tdfs::Snippet snippetPacket = std::get<ttp2::Packet::tdfs::Snippet>(packet.payload);
-
-        addressedPacket.ip = computeCore.getNameServerIp();
-        addressedPacket.port = config.getNameServerPort();
-        ttp2::Packet::tdfs::Replication replicationPacket;
-        replicationPacket.filePath = snippetPacket.filePath;
-        int replicationId = 0;
-        for (const int& snippetId : snippetPacket.snippetIds) {
-          // INFO: Get replication information from Name Server
-          replicationPacket.snippetId = snippetId;
-          replicationPacket.replicationId = replicationId;
-          packet.payload = replicationPacket;
-          addressedPacket.packet = packet;
-          this->peerSessionController->sendPacket(addressedPacket);
-
-          const auto &[status, index] = waitForUdpResponse(addressedPacket.ip, addressedPacket.port, packet.processId);
-          if (!status) {
-            continue;
-          }
-          ttp2::PeerSessionController::AddressedPacket resultAddressedPacket = this->peerSessionController->popReceivedPacket(index);
-          if (!std::holds_alternative<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload)) {
-            logger->log(tablog::ERROR, "Expected replication as packet result!");
-            break; // TODO: Send error to CLI that copyToLocal can not be satisfied
-          }
-          // INFO: Get replication from Compute Node
-          ttp2::Packet::tdfs::Replication resultReplication = std::get<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload);
-          ttp2::PeerSessionController::AddressedPacket computeNodeAddressedPacket;
-          computeNodeAddressedPacket.ip = resultReplication.ip;
-          computeNodeAddressedPacket.port = resultReplication.port;
-          computeNodeAddressedPacket.packet = resultAddressedPacket.packet;
-          this->peerSessionController->sendPacket(computeNodeAddressedPacket);
-        }
-      } else if (std::holds_alternative<ttp2::Packet::tdfs::Replication>(packet.payload)){
-        logger->log(tablog::DEBUG, "Received Replication Packet");
+        handleSnippet(addressedPacket);
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::Replication>(packet.payload)) {
+        handleReplication(addressedPacket);
       }
       logger->log(tablog::DEBUG, "Received packet in handle response session");
     }
+  }
+
+  void DistributionLogic::handleCopyFromLocal(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {
+    ttp2::Packet::tdfs::CopyFromLocal copyFromLocal = std::get<ttp2::Packet::tdfs::CopyFromLocal>(addressedPacket.packet.payload);
+    this->fileManager->storeFile(copyFromLocal);
+  }
+
+  void DistributionLogic::handleLs(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {
+    ttp2::Packet::Packet packet = addressedPacket.packet;
+    ttp2::Packet::tdfs::LsSolution lsSolution = std::get<ttp2::Packet::tdfs::LsSolution>(packet.payload);
+    this->computeCore->pushSolutionToApiSocket(packet.requestId, packet);
+  }
+
+  void DistributionLogic::handleMkdir(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {
+    ttp2::Packet::Packet packet = addressedPacket.packet;
+    ttp2::Packet::tdfs::Mkdir mkdir = std::get<ttp2::Packet::tdfs::Mkdir>(packet.payload);
+    if (mkdir.createOnNode) {
+      mkdir.status = this->fileManager->createDirectory(mkdir.dirPath);
+      packet.payload = mkdir;
+      addressedPacket.packet = packet;
+      addressedPacket.port = addressedPacket.port-1;
+      this->peerSessionController->sendPacket(addressedPacket);
+      logger->log(tablog::DEBUG, "Confirm!");
+    } else {
+      this->computeCore->pushSolutionToApiSocket(packet.requestId, packet);
+    }
+  }
+
+  void DistributionLogic::handleCd(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {
+    ttp2::Packet::Packet packet = addressedPacket.packet;
+    ttp2::Packet::tdfs::Cd cd = std::get<ttp2::Packet::tdfs::Cd>(packet.payload);
+    this->computeCore->pushSolutionToApiSocket(packet.requestId, packet);
+  }
+
+  void DistributionLogic::handleFloatingNode(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {
+    ttp2::Packet::Packet packet = addressedPacket.packet;
+    ttp2::Packet::tdfs::FloatingNode floatingNode = std::get<ttp2::Packet::tdfs::FloatingNode>(packet.payload);
+    floatingNode.isFloating = tdfs::Config::getInstance().getIsFloatingNode();
+    packet.payload = floatingNode;
+    addressedPacket.packet = packet;
+    addressedPacket.port = addressedPacket.port-1;
+    this->peerSessionController->sendPacket(addressedPacket);
+  }
+
+  void DistributionLogic::handleRm(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {
+    ttp2::Packet::Packet packet = addressedPacket.packet;
+    ttp2::Packet::tdfs::Rm rm = std::get<ttp2::Packet::tdfs::Rm>(packet.payload);
+    // INFO: Check if file
+    if (std::filesystem::path(rm.path).has_extension()) {
+      rm.status = this->fileManager->rmFile(rm.path);
+    } else {
+      rm.status = this->fileManager->rmDir(rm.path);
+    }
+    packet.payload = rm;
+    addressedPacket.packet = packet;
+    addressedPacket.port = addressedPacket.port-1;
+    this->peerSessionController->sendPacket(addressedPacket);
+  }
+
+  void DistributionLogic::handleError(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {
+    ttp2::Packet::Packet packet = addressedPacket.packet;
+    ttp2::Packet::tdfs::Error error = std::get<ttp2::Packet::tdfs::Error>(packet.payload);
+    this->computeCore->pushSolutionToApiSocket(packet.requestId, packet);
+  }
+
+  void DistributionLogic::handleSnippet(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {
+    ttp2::Packet::Packet packet = addressedPacket.packet;
+    ttp2::Packet::tdfs::Snippet snippetPacket = std::get<ttp2::Packet::tdfs::Snippet>(packet.payload);
+
+    addressedPacket.ip = this->computeCore->getNameServerIp();
+    addressedPacket.port = tdfs::Config::getInstance().getNameServerPort();
+    ttp2::Packet::tdfs::Replication replicationPacket;
+    replicationPacket.filePath = snippetPacket.filePath;
+    int replicationId = 0;
+    for (const int& snippetId : snippetPacket.snippetIds) {
+      // INFO: Get replication information from Name Server
+      replicationPacket.snippetId = snippetId;
+      replicationPacket.replicationId = replicationId;
+      packet.payload = replicationPacket;
+      addressedPacket.packet = packet;
+      this->peerSessionController->sendPacket(addressedPacket);
+
+      const auto &[status, index] = waitForUdpResponse(addressedPacket.ip, addressedPacket.port, packet.processId);
+      if (!status) {
+        continue;
+      }
+      ttp2::PeerSessionController::AddressedPacket resultAddressedPacket = this->peerSessionController->popReceivedPacket(index);
+      if (!std::holds_alternative<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload)) {
+        logger->log(tablog::ERROR, "Expected replication as packet result!");
+        break; // TODO: Send error to CLI that copyToLocal can not be satisfied
+      }
+      // INFO: Get replication from Compute Node
+      ttp2::Packet::tdfs::Replication resultReplication = std::get<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload);
+      ttp2::PeerSessionController::AddressedPacket computeNodeAddressedPacket;
+      computeNodeAddressedPacket.ip = resultReplication.ip;
+      computeNodeAddressedPacket.port = resultReplication.port;
+      computeNodeAddressedPacket.packet = resultAddressedPacket.packet;
+      this->peerSessionController->sendPacket(computeNodeAddressedPacket);
+    }
+  }
+
+  void DistributionLogic::handleReplication(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {
+    logger->log(tablog::DEBUG, "Received Replication Packet");
   }
 
   std::tuple<bool, int> DistributionLogic::waitForUdpResponse(const std::string& ip, const int& port, const int& processId) {

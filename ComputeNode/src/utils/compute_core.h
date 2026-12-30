@@ -45,7 +45,6 @@ namespace tdfs {
 
       void udpDiscoverySession();
       void peerControllerSession();
-      void handleNameServerResponseSession();
       void handleApiRequestSession();
       std::tuple<bool, int> waitForUdpResponse(const std::string& ip, const int& port, const int& processId);
 

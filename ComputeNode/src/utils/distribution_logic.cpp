@@ -27,27 +27,30 @@ namespace tdfs {
   void DistributionLogic::handleDistributionSession() {
     while (this->peerSessionController->isConnected()) {
       ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
-      ttp2::Packet::Packet packet = addressedPacket.packet;
-      if (std::holds_alternative<ttp2::Packet::tdfs::CopyFromLocal>(addressedPacket.packet.payload)) {
-        handleCopyFromLocal(addressedPacket);
-      } else if (std::holds_alternative<ttp2::Packet::tdfs::LsSolution>(packet.payload)) {
-        handleLs(addressedPacket);
-      } else if (std::holds_alternative<ttp2::Packet::tdfs::Mkdir>(packet.payload)) {
-        handleMkdir(addressedPacket);
-      } else if (std::holds_alternative<ttp2::Packet::tdfs::Cd>(packet.payload)) {
-        handleCd(addressedPacket);
-      } else if (std::holds_alternative<ttp2::Packet::tdfs::FloatingNode>(packet.payload)) {
-        handleFloatingNode(addressedPacket);
-      } else if (std::holds_alternative<ttp2::Packet::tdfs::Rm>(packet.payload)) {
-        handleRm(addressedPacket);
-      } else if (std::holds_alternative<ttp2::Packet::tdfs::Error>(packet.payload)) {
-        handleError(addressedPacket);
-      } else if (std::holds_alternative<ttp2::Packet::tdfs::Snippet>(packet.payload)) {
-        handleSnippet(addressedPacket);
-      } else if (std::holds_alternative<ttp2::Packet::tdfs::Replication>(packet.payload)) {
-        handleReplication(addressedPacket);
-      }
-      logger->log(tablog::DEBUG, "Received packet in handle response session");
+
+      std::visit([this, &addressedPacket](const auto& payload) {
+        using PacketType = std::decay_t<decltype(payload)>;
+        if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::CopyFromLocal>) {
+          handleCopyFromLocal(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::LsSolution>) {
+          handleLs(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Mkdir>) {
+          handleMkdir(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Cd>) {
+          handleCd(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::FloatingNode>) {
+          handleFloatingNode(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Rm>) {
+          handleRm(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Error>) {
+          handleError(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Snippet>) {
+          handleSnippet(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Replication>) {
+          handleReplication(addressedPacket);
+        }
+        logger->log(tablog::DEBUG, "Received packet in handle response session");
+      }, addressedPacket.packet.payload);
     }
   }
 

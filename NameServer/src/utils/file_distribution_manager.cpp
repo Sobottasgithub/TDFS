@@ -286,7 +286,7 @@ namespace tdfs {
       logger->log(tablog::DEBUG, "Snippet id " + std::to_string(snippetId));
       std::vector<FileLocationManager::Replication> replications = this->fileLocationManager.getReplications(path, snippetId);
       for (int replicationIndex = 0; replicationIndex < replications.size(); replicationIndex++) {
-        FileLocationManager::Replication replication = replications.at(0);
+        FileLocationManager::Replication replication = replications.at(replicationIndex);
         rm.path = replication.filePath;
         packet.payload = rm;
         addressedPacket.packet = packet;

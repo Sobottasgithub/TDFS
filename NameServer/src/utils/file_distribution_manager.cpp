@@ -1,5 +1,6 @@
 #include "file_distribution_manager.h"
 #include "file_loacation_manager.h"
+#include "packet_helpers.h"
 
 #include <arrow/csv/options.h>
 #include <arrow/io/api.h>
@@ -183,6 +184,7 @@ namespace tdfs {
     mkdirSolution.dirPath = realMkdirPath;
     mkdirSolution.createOnNode = true;
     ttp2::Packet::Packet mkdirPacket;
+    mkdirPacket.processId = tdfs::packet::helpers::generateProcessId(4);
     mkdirPacket.payload = mkdirSolution;
     ttp2::PeerSessionController::AddressedPacket mkdirAddressedPacket;
     mkdirAddressedPacket.packet = mkdirPacket;

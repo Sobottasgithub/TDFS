@@ -1,6 +1,7 @@
 #include "name_server_core.h"
 #include "config/config.h"
 #include "file_distribution_manager.h"
+#include "packet_helpers.h"
 
 #include <ttp2/network_helpers.h>
 #include <ttp2/packet_types.h>
@@ -169,6 +170,7 @@ namespace tdfs {
     ttp2::Packet::Packet packet;
     ttp2::Packet::tdfs::FloatingNode floatingNode;
     packet.payload = floatingNode;
+    packet.processId = tdfs::packet::helpers::generateProcessId(4);
     addressedPacket.packet = packet;
     addressedPacket.port = config.getNodePort();
 

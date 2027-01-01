@@ -22,6 +22,7 @@ namespace tdfs {
       std::shared_ptr<ttp2::PeerSessionController> peerSessionController;
       std::shared_ptr<FileManager> fileManager;
       ComputeCore *computeCore;
+      std::mutex packetQueueMutex;
 
       void handleCopyFromLocal(ttp2::PeerSessionController::AddressedPacket &addressedPacket);
       void handleLs(ttp2::PeerSessionController::AddressedPacket &addressedPacket);

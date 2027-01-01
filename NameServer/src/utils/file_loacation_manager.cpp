@@ -342,18 +342,19 @@ namespace tdfs {
         return false;
       }
 
-      const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
-
-      if (pugi::xpath_node fileNode = currentNode.select_node(fileXmlPath.c_str())) {
+      pugi::xpath_variable_set fileNameVariableSet;
+      fileNameVariableSet.set("name", filePath.filename().string().c_str());
+      if (pugi::xpath_node fileNode = currentNode.select_node("File[@name=$name]", &fileNameVariableSet)) {
         pugi::xml_node file = fileNode.node();
-        const std::string snippetXmlPath = "Snippet[@id='" + std::to_string(snippetId) + "']";
 
-        if (pugi::xpath_node selectedSnippetPath = file.select_node(snippetXmlPath.c_str())) {
+        pugi::xpath_variable_set SnippetVariableSet;
+        SnippetVariableSet.set("id", std::to_string(snippetId).c_str());
+        if (pugi::xpath_node selectedSnippetPath = file.select_node("Snippet[@id=$id]", &SnippetVariableSet)) {
           pugi::xml_node snippet = selectedSnippetPath.node();
 
-          const std::string replicationXmlPath = "Replication[@id='" + std::to_string(replicationId) + "']";
-
-          if (pugi::xpath_node selectedReplicationPath = snippet.select_node(replicationXmlPath.c_str())) {
+          pugi::xpath_variable_set ReplicationVariableSet;
+          ReplicationVariableSet.set("id", std::to_string(replicationId).c_str());
+          if (pugi::xpath_node selectedReplicationPath = snippet.select_node("Replication[@id=$id]", &ReplicationVariableSet)) {
             bool status = snippet.remove_child(selectedReplicationPath.node());
             storeXmlFile();
             return status;

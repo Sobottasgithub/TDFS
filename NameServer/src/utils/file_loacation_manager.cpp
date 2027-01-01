@@ -112,9 +112,9 @@ namespace tdfs {
         return status;
       }
 
-      const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
-
-      if (pugi::xpath_node fileNode = currentNode.select_node(fileXmlPath.c_str())) {
+      pugi::xpath_variable_set fileNameVariableSet;
+      fileNameVariableSet.set("name", filePath.filename().string().c_str());
+      if (pugi::xpath_node fileNode = currentNode.select_node("File[@name=$name]", &fileNameVariableSet)) {
         pugi::xml_node file = fileNode.node();
         const pugi::xpath_node_set snippets = file.select_nodes("Snippet");
         int lastSnippetId = -1; // -1 to determin if snippet 0 already exists or not

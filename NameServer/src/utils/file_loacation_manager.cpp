@@ -78,8 +78,10 @@ namespace tdfs {
       }
 
       const std::string realFileName = filePath.filename().string();
-      const std::string fileXmlPath = "File[@name='" + realFileName + "']";
-      const pugi::xpath_node match = currentNode.select_node(fileXmlPath.c_str());
+
+      pugi::xpath_variable_set fileNameVariableSet;
+      fileNameVariableSet.set("name", realFileName.c_str());
+      const pugi::xpath_node match = currentNode.select_node("File[@name=$name]", &fileNameVariableSet);
 
       // INFO: Only create File if it does not exist already
       if (!match) {

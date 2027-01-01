@@ -26,71 +26,61 @@ namespace tdfs {
   }
 
   void DistributionLogic::handleDistributionSession() {
-    // INFO: This vector consists of the processIds that are currently already handled by another thread.
-    //       If the processId is already handled the handleDistribution session does not open another thread
-    //       to handle that packet.
-    std::vector<int> handledProcessIds = {};
-    std::mutex handleProcessIdsMutex;
-    while (this->peerSessionController->isConnected()) {
-      // FIXME WARNING: This causes busy waiting
-      if (this->peerSessionController->hasPacket()) {
-        ttp2::PeerSessionController::PacketInfo packetInfo = this->peerSessionController->peekReceivedQueue(0);
-        bool isAlreadyHandled = false;
-        {
-          std::lock_guard<std::mutex> lock(handleProcessIdsMutex);
-          for (int index = 0; index < handledProcessIds.size(); index++) {
-            if (handledProcessIds.at(index) == packetInfo.processId) {
-              isAlreadyHandled = true;
-              break;
-            }
-          }
-        }
-        if (!isAlreadyHandled) {
-          std::thread handlePacketThread([this, &handledProcessIds, &handleProcessIdsMutex]() {
-            ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
-            ttp2::Packet::Packet packet = addressedPacket.packet;
-            const int processId = packet.processId;
-            {
-              std::lock_guard<std::mutex> lock(handleProcessIdsMutex);
-              handledProcessIds.emplace_back(processId);
-            }
-            std::visit([this, &addressedPacket, &processId](const auto& payload) {
-              using PacketType = std::decay_t<decltype(payload)>;
-              logger->log(tablog::INFO, "Handle new processId " + std::to_string(processId) + " of type " + typeid(PacketType).name());
-              if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::CopyFromLocal>) {
-                handleCopyFromLocal(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::LsSolution>) {
-                handleLs(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Mkdir>) {
-                handleMkdir(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Cd>) {
-                handleCd(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::FloatingNode>) {
-                handleFloatingNode(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Rm>) {
-                handleRm(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Error>) {
-                handleError(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Snippet>) {
-                handleSnippet(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Replication>) {
-                handleReplication(addressedPacket);
-              }
-            }, addressedPacket.packet.payload);
-            {
-              std::lock_guard<std::mutex> lock(handleProcessIdsMutex);
-              for (int index = 0; index < handledProcessIds.size(); index++) {
-                if (handledProcessIds.at(index) == processId) {
-                  logger->log(tablog::INFO, "Terminate process with id " + std::to_string(handledProcessIds.at(index)));
-                  handledProcessIds.erase(handledProcessIds.begin() + index);
-                  break;
-                }
-              }
-            }
-          });
-          handlePacketThread.detach();
+    std::vector<int> handledProcessIds;
+    std::vector<std::thread> processThreads;
+    while (peerSessionController->isConnected()) {
+      ttp2::PeerSessionController::PacketInfo packetInfo = peerSessionController->peekReceivedQueue();
+
+      bool alreadyInProgress = false;
+      for (const int processId : handledProcessIds) {
+        if (packetInfo.processId == processId) {
+          alreadyInProgress = true;
+          break;
         }
       }
+
+      if (!alreadyInProgress) {
+        handledProcessIds.emplace_back(packetInfo.processId);
+        ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
+
+        processThreads.emplace_back([this, addressedPacket = std::move(addressedPacket)]() mutable {
+          const int processId = addressedPacket.packet.processId;
+          std::visit([this, &addressedPacket, processId](const auto& payload) {
+            using PacketType = std::decay_t<decltype(payload)>;
+
+            logger->log(tablog::INFO, "Handle new processId " + std::to_string(processId) + " of type " + typeid(PacketType).name());
+            if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::CopyFromLocal>) {
+              handleCopyFromLocal(addressedPacket);
+            } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::LsSolution>) {
+              handleLs(addressedPacket);
+            } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Mkdir>) {
+              handleMkdir(addressedPacket);
+            } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Cd>) {
+              handleCd(addressedPacket);
+            } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::FloatingNode>) {
+              handleFloatingNode(addressedPacket);
+            } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Rm>) {
+              handleRm(addressedPacket);
+            } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Error>) {
+              handleError(addressedPacket);
+            } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Snippet>) {
+              handleSnippet(addressedPacket);
+            } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Replication>) {
+              handleReplication(addressedPacket);
+            }
+          },addressedPacket.packet.payload);
+
+          logger->log(tablog::INFO, "Finished processId " + std::to_string(processId));
+        });
+      }
+
+      // for (auto iterator = processThreads.begin(); iterator != processThreads.end();) {
+      //   if (iterator->joinable()) {
+      //     ++iterator;
+      //   } else {
+      //     iterator = processThreads.erase(iterator);
+      //   }
+      // }
     }
   }
 
@@ -189,7 +179,7 @@ namespace tdfs {
       computeNodeAddressedPacket.ip = resultReplication.ip;
       computeNodeAddressedPacket.port = resultReplication.port;
       computeNodeAddressedPacket.packet = resultAddressedPacket.packet;
-      this->peerSessionController->sendPacket(computeNodeAddressedPacket);
+      // this->peerSessionController->sendPacket(computeNodeAddressedPacket);
     }
   }
 

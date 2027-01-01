@@ -246,14 +246,15 @@ namespace tdfs {
         return status;
       }
 
-      const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
-
-      if (pugi::xpath_node fileNode = currentNode.select_node(fileXmlPath.c_str())) {
+      pugi::xpath_variable_set fileNameVariableSet;
+      fileNameVariableSet.set("name", filePath.filename().string().c_str());
+      if (pugi::xpath_node fileNode = currentNode.select_node("File[@name=$name]", &fileNameVariableSet)) {
         const pugi::xml_node file = fileNode.node();
-        const std::string snippetXmlPath = "Snippet[@id='" + std::to_string(id) + "']";
 
-        if (file.select_node(snippetXmlPath.c_str())) {
-          pugi::xml_node snippet = file.select_node(snippetXmlPath.c_str()).node();
+        pugi::xpath_variable_set SnippetVariableSet;
+        SnippetVariableSet.set("id", std::to_string(id).c_str());
+        if (file.select_node("Snippet[@id=$id]", &SnippetVariableSet)) {
+          pugi::xml_node snippet = file.select_node("Snippet[@id=$id]", &SnippetVariableSet).node();
 
           // INFO: Get last replication id
           int lastReplicationId = -1;

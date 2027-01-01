@@ -685,10 +685,11 @@ namespace tdfs {
       auto [status, currentNode] = traverseToDir(path.parent_path());
       if (!status) return meta;
 
-      const std::string realName = path.filename().string();
-      node = currentNode.select_node(("File[@name='" + realName + "']").c_str()).node();
+      pugi::xpath_variable_set nameVariableSet;
+      nameVariableSet.set("name", path.filename().string().c_str());
+      node = currentNode.select_node("File[@name=$name]", &nameVariableSet).node();
       isFile = node;
-      if (!isFile) node = currentNode.select_node(("Dir[@name='" + realName + "']").c_str()).node();
+      if (!isFile) node = currentNode.select_node("Dir[@name=$name]", &nameVariableSet).node();
     }
 
     if (!node) return meta;

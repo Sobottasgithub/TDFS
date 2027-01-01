@@ -561,8 +561,9 @@ namespace tdfs {
       return {false, "Dir does not exist"};
     }
 
-    const std::string fileXmlPath = "File[@name='" + filePath.filename().string() + "']";
-    const pugi::xpath_node selectedFileNode = parentDirNode.select_node(fileXmlPath.c_str());
+    pugi::xpath_variable_set fileNameVariableSet;
+    fileNameVariableSet.set("name", filePath.filename().string().c_str());
+    pugi::xpath_node selectedFileNode = parentDirNode.select_node("File[@name=$name]", &fileNameVariableSet);
 
     if (!selectedFileNode) {
       return {false, "File does not exist"};

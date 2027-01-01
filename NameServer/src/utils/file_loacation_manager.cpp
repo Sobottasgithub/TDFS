@@ -616,8 +616,11 @@ namespace tdfs {
       std::tie(status, currentNode) = traverseToDir(path.parent_path());
     } else {
       std::tie(status, currentNode) = traverseToDir(path);
-      const std::string realName = path.filename().string();
-      currentNode = currentNode.select_node(("File[@name='" + realName + "']").c_str()).node();
+
+      pugi::xpath_variable_set fileNameVariableSet;
+      fileNameVariableSet.set("name", path.filename().string().c_str());
+      currentNode = currentNode.select_node("File[@name=$name]", &fileNameVariableSet).node();
+
       bool fileExists = currentNode;
       if (!fileExists) {
         return false;

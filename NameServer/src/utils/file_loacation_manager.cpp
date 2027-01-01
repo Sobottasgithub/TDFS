@@ -169,14 +169,15 @@ namespace tdfs {
       }
 
       // INFO: Extract snippet data from each snippet of file
-      const std::string fileXmlPath = "File[@name='" + file.filename().string() + "']";
-      const pugi::xpath_node selectedFilePath = currentNode.select_node(fileXmlPath.c_str());
-
+      pugi::xpath_variable_set fileNameVariableSet;
+      fileNameVariableSet.set("name", file.filename().string().c_str());
+      const pugi::xpath_node selectedFilePath = currentNode.select_node("File[@name=$name]", &fileNameVariableSet);
       if (selectedFilePath) {
         pugi::xml_node file = selectedFilePath.node();
-        const std::string snippetXmlPath = "Snippet[@id='" + std::to_string(id) + "']";
-        const pugi::xpath_node selectedSnippetPath = file.select_node(snippetXmlPath.c_str());
 
+        pugi::xpath_variable_set SnippetVariableSet;
+        SnippetVariableSet.set("id", std::to_string(id).c_str());
+        const pugi::xpath_node selectedSnippetPath = file.select_node("Snippet[@id=$id]", &SnippetVariableSet);
         if (selectedSnippetPath) {
           const pugi::xml_node snippet = selectedSnippetPath.node();
           bool status = file.remove_child(snippet);

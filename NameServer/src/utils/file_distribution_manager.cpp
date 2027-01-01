@@ -290,6 +290,7 @@ namespace tdfs {
         FileLocationManager::Replication replication = replications.at(replicationIndex);
         rm.path = replication.filePath;
         packet.payload = rm;
+        packet.processId = tdfs::packet::helpers::generateProcessId(4);
         addressedPacket.packet = packet;
         addressedPacket.ip = replication.storageNodeIpv4;
         this->peerSessionController->sendPacket(addressedPacket);
@@ -335,6 +336,7 @@ namespace tdfs {
     for (int index = 0; index < computeNodeIps.size(); index++) {
       addressedPacket.ip = computeNodeIps.at(index);
       packet.payload = rm;
+      packet.processId = tdfs::packet::helpers::generateProcessId(4);
       addressedPacket.packet = packet;
       this->peerSessionController->sendPacket(addressedPacket);
 

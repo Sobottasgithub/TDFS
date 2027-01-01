@@ -87,6 +87,7 @@ namespace tdfs {
           copyFromLocal.payload = slicedTableBlock;
           ttp2::Packet::Packet packet;
           packet.payload = copyFromLocal;
+          packet.processId = tdfs::packet::helpers::generateProcessId(4);
           ttp2::PeerSessionController::AddressedPacket addressedPacket;
           addressedPacket.ip = nodeIpV4.c_str();
           addressedPacket.port = nodePort;

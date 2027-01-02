@@ -95,9 +95,12 @@ namespace tdfs {
         addressedPacket.port = addressedPacket.port - 1; // INFO: subtract send port -1 to get receive port
         this->peerSessionController->sendPacket(addressedPacket);
       } else if (std::holds_alternative<ttp2::Packet::tdfs::CopyToLocal>(packet.payload)) {
-        ttp2::Packet::tdfs::CopyToLocal copyToLocal = std::get<ttp2::Packet::tdfs::CopyToLocal>(packet.payload);
+        addressedPacket.port = addressedPacket.port - 1;
+        this->peerSessionController->sendPacket(addressedPacket);
+      } else if (std::holds_alternative<ttp2::Packet::tdfs::Snippet>(packet.payload)) {
+        ttp2::Packet::tdfs::Snippet snippet = std::get<ttp2::Packet::tdfs::Snippet>(packet.payload);
         std::vector<std::string> discoveredComputeNodes = getComputeNodes();
-        auto [status, snippetPacket] = fileDistributionManager.copyToLocal(copyToLocal.fromFilePath, discoveredComputeNodes);
+        auto [status, snippetPacket] = fileDistributionManager.copyToLocal(snippet.filePath, discoveredComputeNodes);
         if (status) {
           addressedPacket.packet.payload = snippetPacket;
         } else {

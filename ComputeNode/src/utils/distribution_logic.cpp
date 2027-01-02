@@ -49,8 +49,8 @@ namespace tdfs {
           handleRm(addressedPacket);
         } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Error>) {
           handleError(addressedPacket);
-        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Snippet>) {
-          handleSnippet(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::CopyToLocal>) {
+          handleCopyToLocal(addressedPacket);
         } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Replication>) {
           handleReplication(addressedPacket);
         }
@@ -123,9 +123,27 @@ namespace tdfs {
     this->computeCore->pushSolutionToApiSocket(packet.requestId, packet);
   }
 
-  void DistributionLogic::handleSnippet(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {
-    ttp2::Packet::Packet packet = addressedPacket.packet;
-    ttp2::Packet::tdfs::Snippet snippetPacket = std::get<ttp2::Packet::tdfs::Snippet>(packet.payload);
+  void DistributionLogic::handleCopyToLocal(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {
+    ttp2::Packet::Packet copyToLocalPacketWrapper = addressedPacket.packet;
+    ttp2::Packet::tdfs::CopyToLocal copyToLocalPacket = std::get<ttp2::Packet::tdfs::CopyToLocal>(copyToLocalPacketWrapper.payload);
+
+    ttp2::Packet::tdfs::Snippet requestSnippet;
+    requestSnippet.filePath = copyToLocalPacket.fromFilePath;
+    addressedPacket.packet.payload = requestSnippet;
+    addressedPacket.port = addressedPacket.port -1;
+    ttp2::PeerSessionController::AddressedPacket resultSnippetAddressedPacket;
+    this->peerSessionController->sendPacket(addressedPacket);
+    const auto &[status, index] = waitForUdpResponse(addressedPacket.ip, addressedPacket.port, addressedPacket.packet.processId);
+    if (!status) {
+      return;
+    }
+    resultSnippetAddressedPacket = this->peerSessionController->popReceivedPacket(index);
+    if (!std::holds_alternative<ttp2::Packet::tdfs::Snippet>(resultSnippetAddressedPacket.packet.payload)) {
+      logger->log(tablog::ERROR, "Expected replication as packet result!");
+      return;
+    }
+
+    ttp2::Packet::tdfs::Snippet snippetPacket = std::get<ttp2::Packet::tdfs::Snippet>(resultSnippetAddressedPacket.packet.payload);
 
     std::shared_ptr<arrow::Table> resultTable;
 
@@ -138,15 +156,15 @@ namespace tdfs {
       // INFO: Get replication information from Name Server
       replicationPacket.snippetId = snippetId;
       replicationPacket.replicationId = replicationId;
-      packet.payload = replicationPacket;
-      addressedPacket.packet = packet;
+      copyToLocalPacketWrapper.payload = replicationPacket;
+      addressedPacket.packet = copyToLocalPacketWrapper;
 
 
       ttp2::PeerSessionController::AddressedPacket resultAddressedPacket;
       {
         std::lock_guard<std::mutex> lock(packetQueueMutex);
         this->peerSessionController->sendPacket(addressedPacket);
-        const auto &[status, index] = waitForUdpResponse(addressedPacket.ip, addressedPacket.port, packet.processId);
+        const auto &[status, index] = waitForUdpResponse(addressedPacket.ip, addressedPacket.port, copyToLocalPacketWrapper.processId);
         if (!status) {
           continue;
         }
@@ -173,7 +191,10 @@ namespace tdfs {
       }
       
     }
-    logger->log(tablog::CRITICAL, "--------------------------> RESULT TABLE: " + resultTable->ToString());
+    logger->log(tablog::CRITICAL, "RESULT TABLE: " + resultTable->ToString());
+    copyToLocalPacket.payload = resultTable;
+    copyToLocalPacketWrapper.payload = copyToLocalPacket;
+    this->computeCore->pushSolutionToApiSocket(copyToLocalPacketWrapper.requestId, copyToLocalPacketWrapper);
   }
 
   void DistributionLogic::handleReplication(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {

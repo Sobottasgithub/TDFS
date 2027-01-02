@@ -31,7 +31,7 @@ namespace tdfs {
       void handleFloatingNode(ttp2::PeerSessionController::AddressedPacket &addressedPacket);
       void handleRm(ttp2::PeerSessionController::AddressedPacket &addressedPacket);
       void handleError(ttp2::PeerSessionController::AddressedPacket &addressedPacket);
-      void handleSnippet(ttp2::PeerSessionController::AddressedPacket &addressedPacket);
+      void handleCopyToLocal(ttp2::PeerSessionController::AddressedPacket &addressedPacket);
       void handleReplication(ttp2::PeerSessionController::AddressedPacket &addressedPacket);
 
       std::tuple<bool, int> waitForUdpResponse(const std::string& ip, const int& port, const int& processId);

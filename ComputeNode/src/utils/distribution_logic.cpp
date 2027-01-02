@@ -3,6 +3,7 @@
 #include "file_manager.h"
 #include "config/config.h"
 
+#include <arrow/table.h>
 #include <string>
 #include <ttp2/network_helpers.h>
 #include <ttp2/packet_types.h>
@@ -26,67 +27,36 @@ namespace tdfs {
   }
 
   void DistributionLogic::handleDistributionSession() {
-    std::vector<int> handledProcessIds;
-    std::vector<std::thread> processThreads;
     while (peerSessionController->isConnected()) {
-      if (peerSessionController->hasPacket()) {
-        bool alreadyInProgress = false;
-        ttp2::PeerSessionController::PacketInfo packetInfo;
-        {
-          std::lock_guard<std::mutex> lock(packetQueueMutex);
-          packetInfo = peerSessionController->peekReceivedQueue();
+      ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
 
-          for (const int processId : handledProcessIds) {
-            if (packetInfo.processId == processId) {
-              alreadyInProgress = true;
-              break;
-            }
-          }
+      const int processId = addressedPacket.packet.processId;
+      std::visit([this, &addressedPacket, processId](const auto& payload) {
+        using PacketType = std::decay_t<decltype(payload)>;
+
+        logger->log(tablog::INFO, "Handle new processId " + std::to_string(processId) + " of type " + typeid(PacketType).name());
+        if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::CopyFromLocal>) {
+          handleCopyFromLocal(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::LsSolution>) {
+          handleLs(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Mkdir>) {
+          handleMkdir(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Cd>) {
+          handleCd(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::FloatingNode>) {
+          handleFloatingNode(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Rm>) {
+          handleRm(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Error>) {
+          handleError(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Snippet>) {
+          handleSnippet(addressedPacket);
+        } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Replication>) {
+          handleReplication(addressedPacket);
         }
+      },addressedPacket.packet.payload);
 
-        if (!alreadyInProgress) {
-          handledProcessIds.emplace_back(packetInfo.processId);
-          ttp2::PeerSessionController::AddressedPacket addressedPacket = peerSessionController->popReceivedPacket();
-
-          processThreads.emplace_back([this, addressedPacket = std::move(addressedPacket)]() mutable {
-            const int processId = addressedPacket.packet.processId;
-            std::visit([this, &addressedPacket, processId](const auto& payload) {
-              using PacketType = std::decay_t<decltype(payload)>;
-
-              logger->log(tablog::INFO, "Handle new processId " + std::to_string(processId) + " of type " + typeid(PacketType).name());
-              if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::CopyFromLocal>) {
-                handleCopyFromLocal(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::LsSolution>) {
-                handleLs(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Mkdir>) {
-                handleMkdir(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Cd>) {
-                handleCd(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::FloatingNode>) {
-                handleFloatingNode(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Rm>) {
-                handleRm(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Error>) {
-                handleError(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Snippet>) {
-                handleSnippet(addressedPacket);
-              } else if constexpr (std::is_same_v<PacketType, ttp2::Packet::tdfs::Replication>) {
-                handleReplication(addressedPacket);
-              }
-            },addressedPacket.packet.payload);
-
-            logger->log(tablog::INFO, "Finished processId " + std::to_string(processId));
-          });
-        }
-
-        for (auto iterator = processThreads.begin(); iterator != processThreads.end();) {
-          if (iterator->joinable()) {
-            ++iterator;
-          } else {
-            iterator = processThreads.erase(iterator);
-          }
-        }
-      }
+      logger->log(tablog::INFO, "Finished processId " + std::to_string(processId));
     }
   }
 
@@ -157,6 +127,8 @@ namespace tdfs {
     ttp2::Packet::Packet packet = addressedPacket.packet;
     ttp2::Packet::tdfs::Snippet snippetPacket = std::get<ttp2::Packet::tdfs::Snippet>(packet.payload);
 
+    std::shared_ptr<arrow::Table> resultTable;
+
     addressedPacket.ip = this->computeCore->getNameServerIp();
     addressedPacket.port = tdfs::Config::getInstance().getNameServerPort();
     ttp2::Packet::tdfs::Replication replicationPacket;
@@ -168,32 +140,44 @@ namespace tdfs {
       replicationPacket.replicationId = replicationId;
       packet.payload = replicationPacket;
       addressedPacket.packet = packet;
-      this->peerSessionController->sendPacket(addressedPacket);
 
+
+      ttp2::PeerSessionController::AddressedPacket resultAddressedPacket;
       {
         std::lock_guard<std::mutex> lock(packetQueueMutex);
+        this->peerSessionController->sendPacket(addressedPacket);
         const auto &[status, index] = waitForUdpResponse(addressedPacket.ip, addressedPacket.port, packet.processId);
         if (!status) {
           continue;
         }
-        ttp2::PeerSessionController::AddressedPacket resultAddressedPacket = this->peerSessionController->popReceivedPacket(index);
+        resultAddressedPacket = this->peerSessionController->popReceivedPacket(index);
         if (!std::holds_alternative<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload)) {
           logger->log(tablog::ERROR, "Expected replication as packet result!");
-          break; // TODO: Send error to CLI that copyToLocal can not be satisfied
+          continue; // TODO: Send error to CLI that copyToLocal can not be satisfied
         }
-        // INFO: Get replication from Compute Node
-        ttp2::Packet::tdfs::Replication resultReplication = std::get<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload);
-        ttp2::PeerSessionController::AddressedPacket computeNodeAddressedPacket;
-        computeNodeAddressedPacket.ip = resultReplication.ip;
-        computeNodeAddressedPacket.port = resultReplication.port;
-        computeNodeAddressedPacket.packet = resultAddressedPacket.packet;
-        // this->peerSessionController->sendPacket(computeNodeAddressedPacket);
       }
+      ttp2::Packet::tdfs::Replication replication = std::get<ttp2::Packet::tdfs::Replication>(resultAddressedPacket.packet.payload);
+
+      const std::string ownIpAddress = ttp2::helpers::getLocalIpAddress(tdfs::Config::getInstance().getUdpInterface());
+      if (!ownIpAddress.compare(replication.ip)) {
+        // INFO: Get table from own Node without sending a packet.
+        if (resultTable != nullptr) {
+          std::vector<std::shared_ptr<arrow::Table>> tables = {resultTable, this->fileManager->loadFileSnippet(replication.filePath)};
+          arrow::ConcatenateTablesOptions options = arrow::ConcatenateTablesOptions::Defaults();
+          resultTable = arrow::ConcatenateTables(tables, options).ValueOrDie();
+        } else {
+          resultTable = this->fileManager->loadFileSnippet(replication.filePath);
+        }
+      } else {
+        // TODO: Get solution from other node
+      }
+      
     }
+    logger->log(tablog::CRITICAL, "--------------------------> RESULT TABLE: " + resultTable->ToString());
   }
 
   void DistributionLogic::handleReplication(ttp2::PeerSessionController::AddressedPacket &addressedPacket) {
-    logger->log(tablog::DEBUG, "Received Replication Packet");
+    // TODO
   }
 
   std::tuple<bool, int> DistributionLogic::waitForUdpResponse(const std::string& ip, const int& port, const int& processId) {

@@ -376,6 +376,7 @@ namespace tdfs {
     std::vector<FileLocationManager::Replication> replications = this->fileLocationManager.getReplications(replicationPacket.filePath, replicationPacket.snippetId);
     for (FileLocationManager::Replication replication : replications) {
       if (replication.replicationId == replicationPacket.replicationId) {
+        replicationPacket.filePath = replication.filePath;
         replicationPacket.ip = replication.storageNodeIpv4;
         replicationPacket.port = this->config.getNodePort();
         replicationPacket.status = true;

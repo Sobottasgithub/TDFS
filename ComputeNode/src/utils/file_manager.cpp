@@ -133,9 +133,8 @@ namespace tdfs {
     return false;
   }
 
-  void FileManager::loadFile(ttp2::Packet::tdfs::CopyToLocal* copyToLocal) {
+  std::shared_ptr<arrow::Table> FileManager::loadFileSnippet(std::filesystem::path filePath) {
     arrow::io::IOContext ioContext = arrow::io::default_io_context();
-    std::filesystem::path filePath = copyToLocal->fromFilePath;
     if (filePath.is_absolute()) {
       filePath = filePath.relative_path();
     }
@@ -166,7 +165,6 @@ namespace tdfs {
     if (!maybeTable.ok()) {
       throw std::runtime_error("Error while read table from CSV file!");
     }
-    std::shared_ptr<arrow::Table> table = *maybeTable;
-    copyToLocal->payload = table;
+    return std::move(*maybeTable);
   }
 }

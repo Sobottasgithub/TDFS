@@ -29,6 +29,7 @@ namespace tdfs {
       void triggerCliNameServerResponseSession();
 
       std::string getNameServerIp();
+      int generateProcessId(int length);
 
     private:
       std::shared_ptr<tablog::Tablog> logger;
@@ -51,8 +52,6 @@ namespace tdfs {
       void peerControllerSession();
       void handleApiRequestSession();
       std::tuple<bool, int> waitForUdpResponse(const std::string& ip, const int& port, const int& processId);
-
-      int generateProcessId(int length);
   };
 }
 
